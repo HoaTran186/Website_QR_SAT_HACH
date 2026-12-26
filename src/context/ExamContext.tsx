@@ -1,0 +1,686 @@
+"use client";
+
+import React, {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
+import * as XLSX from "xlsx";
+import type {
+  Candidate,
+  CandidateProgress,
+  QrEntry,
+  SubjectNumber,
+} from "@/types/exam";
+import {
+  classifySubjectByAmount,
+  formatTime,
+  getSubjectsForClass,
+  isMotoClass,
+  normalizeCccd,
+  normalizeSbd,
+  parseCandidateListExcel,
+  parseExamXml,
+  parseXlsxWithQr,
+} from "@/lib/parsers";
+import {
+  deleteExamSession,
+  getLastExamId,
+  listExamSummaries,
+  loadExamSessionById,
+  saveExamSession,
+  setLastExamId,
+  type ExamSummary,
+} from "@/lib/storage";
+import { isSupabaseConfigured } from "@/lib/supabase";
+import {
+  cloudDeleteExam,
+  cloudListExams,
+  cloudLoadExam,
+  cloudResetExamProgress,
+  cloudSaveCandidates,
+  cloudSaveQrCodes,
+  cloudUpdateProgress,
+} from "@/lib/cloudStorage";
+
+export type ProgressMap = Record<string, CandidateProgress>;
+
+export const EMPTY_PROGRESS: CandidateProgress = {
+  m2: null,
+  m3: null,
+  m4: null,
+  passed: false,
+  failed: false,
+  failedAt: null,
+  failedReason: "",
+};
+
+interface ExamContextValue {
+  examId: string;
+  examDate: string;
+  savedExams: ExamSummary[];
+  candidates: Candidate[];
+  bySbd: Map<string, Candidate>;
+  byCccd: Map<string, Candidate>;
+  allClasses: string[];
+  qrData: Record<SubjectNumber, Map<string, QrEntry>>;
+  progress: ProgressMap;
+  listStatus: string;
+  listFileName: string;
+  excelFilesLoaded: string[];
+  excelLoading: boolean;
+  cloudSyncing: boolean;
+  isCloudEnabled: boolean;
+  stats: { total: number; m2: number; m3: number; passed: number; failed: number };
+  showToast: (msg: string, type?: "info" | "success" | "error") => void;
+  findCandidate: (query: string) => Candidate | null;
+  handleCandidateListUpload: (file: File) => Promise<void>;
+  handleExcelFilesUpload: (files: FileList) => Promise<void>;
+  handleSelectExam: (targetExamId: string) => Promise<void>;
+  handleCreateNewExam: () => void;
+  confirmScan: (cccd: string, mon: SubjectNumber) => SubjectNumber | null;
+  undoScan: (cccd: string, mon: SubjectNumber) => void;
+  markFailed: (cccd: string, mon: SubjectNumber) => void;
+  undoFailed: (cccd: string) => void;
+  handleExportExcel: () => void;
+  handleResetProgress: () => void;
+  handleDeleteExam: (targetId?: string) => Promise<void>;
+}
+
+const ExamContext = createContext<ExamContextValue | null>(null);
+
+export function ExamProvider({ children }: { children: React.ReactNode }) {
+  const [examId, setExamId] = useState<string>("default");
+  const [examDate, setExamDate] = useState<string>("");
+  const [savedExams, setSavedExams] = useState<ExamSummary[]>([]);
+  const [candidates, setCandidates] = useState<Candidate[]>([]);
+  const [qrData, setQrData] = useState<Record<SubjectNumber, Map<string, QrEntry>>>({
+    2: new Map(),
+    3: new Map(),
+    4: new Map(),
+  });
+  const [progress, setProgress] = useState<ProgressMap>({});
+
+  const [listStatus, setListStatus] = useState<string>("Chưa chọn file Excel danh sách (.xls / .xlsx)");
+  const [listFileName, setListFileName] = useState<string>("");
+  const [excelFilesLoaded, setExcelFilesLoaded] = useState<string[]>([]);
+  const [excelLoading, setExcelLoading] = useState<boolean>(false);
+  const [cloudSyncing, setCloudSyncing] = useState<boolean>(false);
+
+  const [toast, setToast] = useState<{ msg: string; type: "info" | "success" | "error" } | null>(null);
+  const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const showToast = useCallback((msg: string, type: "info" | "success" | "error" = "info") => {
+    setToast({ msg, type });
+    if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
+    toastTimerRef.current = setTimeout(() => setToast(null), 3000);
+  }, []);
+
+  const bySbd = useMemo(() => {
+    const m = new Map<string, Candidate>();
+    candidates.forEach((c) => {
+      if (c.sbdNorm) m.set(c.sbdNorm, c);
+    });
+    return m;
+  }, [candidates]);
+
+  const byCccd = useMemo(() => {
+    const m = new Map<string, Candidate>();
+    candidates.forEach((c) => {
+      if (c.cccd) m.set(c.cccd, c);
+    });
+    return m;
+  }, [candidates]);
+
+  const allClasses = useMemo(() => {
+    const s = new Set<string>();
+    candidates.forEach((c) => {
+      if (c.hang) s.add(c.hang);
+    });
+    return Array.from(s).sort();
+  }, [candidates]);
+
+  const stats = useMemo(() => {
+    let m2 = 0,
+      m3 = 0,
+      passed = 0,
+      failed = 0;
+    candidates.forEach((c) => {
+      const p = progress[c.cccd];
+      if (!p) return;
+      if (p.m2) m2++;
+      if (p.m3) m3++;
+      if (p.failed) failed++;
+      else if (p.passed || p.m4) passed++;
+    });
+    return { total: candidates.length, m2, m3, passed, failed };
+  }, [candidates, progress]);
+
+  const saveProgress = useCallback(
+    (next: ProgressMap, targetExamId: string = examId) => {
+      setProgress(next);
+      try {
+        localStorage.setItem(`qr_sathach_progress_${targetExamId}`, JSON.stringify(next));
+      } catch {
+        // ignore
+      }
+    },
+    [examId]
+  );
+
+  const applySavedSession = useCallback(
+    (saved: Awaited<ReturnType<typeof loadExamSessionById>>) => {
+      if (!saved) return;
+      setExamId(saved.examId || "default");
+      setExamDate(saved.examDate || "");
+      setCandidates(saved.candidates || []);
+      setQrData({
+        2: new Map(saved.qrEntries?.[2] || []),
+        3: new Map(saved.qrEntries?.[3] || []),
+        4: new Map(saved.qrEntries?.[4] || []),
+      });
+      setExcelFilesLoaded(saved.excelFilesLoaded || []);
+      setListFileName(saved.listFileName || "");
+      setListStatus(
+        saved.candidates?.length > 0
+          ? `Đang mở ${saved.candidates.length} thí sinh (Khóa ${saved.examId})`
+          : "Chưa chọn file Excel danh sách (.xls / .xlsx)"
+      );
+      try {
+        const raw = localStorage.getItem(`qr_sathach_progress_${saved.examId || "default"}`);
+        setProgress(raw ? JSON.parse(raw) : {});
+      } catch {
+        setProgress({});
+      }
+      setLastExamId(saved.examId);
+    },
+    []
+  );
+
+  const loadExamFromCloudOrLocal = useCallback(
+    async (targetId: string) => {
+      if (isSupabaseConfigured) {
+        setCloudSyncing(true);
+        try {
+          const cloud = await cloudLoadExam(targetId);
+          if (cloud) {
+            setExamId(cloud.examId);
+            setExamDate(cloud.examDate);
+            setCandidates(cloud.candidates);
+            setQrData(cloud.qrData);
+            setExcelFilesLoaded(cloud.excelFilesLoaded);
+            setListFileName(cloud.listFileName);
+            setProgress(cloud.progress);
+            setListStatus(
+              `Đã đồng bộ ${cloud.candidates.length} thí sinh từ Cloud (Khóa ${cloud.examId})`
+            );
+            setLastExamId(cloud.examId);
+            try {
+              localStorage.setItem(
+                `qr_sathach_progress_${cloud.examId}`,
+                JSON.stringify(cloud.progress)
+              );
+            } catch {
+              // ignore
+            }
+            return true;
+          }
+        } finally {
+          setCloudSyncing(false);
+        }
+      }
+      const local = await loadExamSessionById(targetId);
+      if (local) {
+        applySavedSession(local);
+        return true;
+      }
+      return false;
+    },
+    [applySavedSession]
+  );
+
+  useEffect(() => {
+    let active = true;
+    (async () => {
+      const cloudList = isSupabaseConfigured ? await cloudListExams() : [];
+      const localList = await listExamSummaries();
+      if (!active) return;
+
+      // Merge cloud + local exam summaries (cloud takes precedence)
+      const mergedMap = new Map<string, ExamSummary>();
+      localList.forEach((s) => mergedMap.set(s.examId, s));
+      cloudList.forEach((s) => mergedMap.set(s.examId, s));
+      const summaries = Array.from(mergedMap.values()).sort(
+        (a, b) => b.updatedAt - a.updatedAt
+      );
+      setSavedExams(summaries);
+      if (summaries.length === 0) return;
+
+      const lastId = getLastExamId();
+      const targetId =
+        lastId && summaries.some((s) => s.examId === lastId)
+          ? lastId
+          : summaries[0].examId;
+      await loadExamFromCloudOrLocal(targetId);
+    })();
+    return () => {
+      active = false;
+    };
+  }, [loadExamFromCloudOrLocal]);
+
+  const handleSelectExam = useCallback(
+    async (targetExamId: string) => {
+      if (!targetExamId) return;
+      const ok = await loadExamFromCloudOrLocal(targetExamId);
+      if (ok) {
+        showToast(`Đã chuyển sang kỳ sát hạch: ${targetExamId}`, "success");
+      }
+    },
+    [loadExamFromCloudOrLocal, showToast]
+  );
+
+  const handleCreateNewExam = useCallback(() => {
+    setExamId("default");
+    setExamDate("");
+    setCandidates([]);
+    setQrData({ 2: new Map(), 3: new Map(), 4: new Map() });
+    setExcelFilesLoaded([]);
+    setListFileName("");
+    setListStatus("Chưa chọn file Excel danh sách (.xls / .xlsx)");
+    setProgress({});
+    setLastExamId("");
+    showToast("Sẵn sàng nạp dữ liệu cho kỳ sát hạch mới!");
+  }, [showToast]);
+
+  const handleCandidateListUpload = useCallback(
+    async (file: File) => {
+      setListStatus("Đang đọc file danh sách thí sinh...");
+      try {
+        const isXml = file.name.toLowerCase().endsWith(".xml");
+        const parsed = isXml
+          ? await parseExamXml(file)
+          : await parseCandidateListExcel(file);
+        setExamId(parsed.examId);
+        setExamDate(parsed.examDate);
+        setCandidates(parsed.candidates);
+        setListFileName(file.name);
+
+        try {
+          const raw = localStorage.getItem(`qr_sathach_progress_${parsed.examId}`);
+          setProgress(raw ? JSON.parse(raw) : {});
+        } catch {
+          setProgress({});
+        }
+
+        await saveExamSession({
+          examId: parsed.examId,
+          examDate: parsed.examDate,
+          updatedAt: Date.now(),
+          candidates: parsed.candidates,
+          qrEntries: {
+            2: Array.from(qrData[2].entries()),
+            3: Array.from(qrData[3].entries()),
+            4: Array.from(qrData[4].entries()),
+          },
+          excelFilesLoaded,
+          listFileName: file.name,
+        });
+
+        if (isSupabaseConfigured) {
+          setCloudSyncing(true);
+          try {
+            await cloudSaveCandidates({
+              examId: parsed.examId,
+              examDate: parsed.examDate,
+              listFileName: file.name,
+              excelFilesLoaded,
+              candidates: parsed.candidates,
+            });
+          } finally {
+            setCloudSyncing(false);
+          }
+        }
+
+        const cloudList = isSupabaseConfigured ? await cloudListExams() : [];
+        const localList = await listExamSummaries();
+        const merged = new Map<string, ExamSummary>();
+        localList.forEach((s) => merged.set(s.examId, s));
+        cloudList.forEach((s) => merged.set(s.examId, s));
+        setSavedExams(
+          Array.from(merged.values()).sort((a, b) => b.updatedAt - a.updatedAt)
+        );
+
+        setListStatus(
+          `Đã nạp & lưu Cloud ${parsed.candidates.length} thí sinh (Khóa ${parsed.examId})`
+        );
+        showToast(
+          `Đã nạp ${parsed.candidates.length} thí sinh và đồng bộ lên Supabase!`,
+          "success"
+        );
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : "Lỗi không xác định";
+        setListStatus(`Lỗi đọc file: ${msg}`);
+        showToast("Lỗi đọc file danh sách thí sinh!", "error");
+      }
+    },
+    [qrData, excelFilesLoaded, showToast]
+  );
+
+  const handleExcelFilesUpload = useCallback(
+    async (files: FileList) => {
+      setExcelLoading(true);
+      try {
+        const nextQr: Record<SubjectNumber, Map<string, QrEntry>> = {
+          2: new Map(qrData[2]),
+          3: new Map(qrData[3]),
+          4: new Map(qrData[4]),
+        };
+        const addedNames: string[] = [];
+        let totalRows = 0;
+
+        for (let i = 0; i < files.length; i++) {
+          const file = files[i];
+          const map = await parseXlsxWithQr(file);
+          addedNames.push(file.name);
+          map.forEach((entry, cccd) => {
+            const mon = classifySubjectByAmount(entry.amount);
+            nextQr[mon].set(cccd, entry);
+            totalRows++;
+          });
+        }
+
+        const nextFiles = Array.from(new Set([...excelFilesLoaded, ...addedNames]));
+        setQrData(nextQr);
+        setExcelFilesLoaded(nextFiles);
+
+        await saveExamSession({
+          examId,
+          examDate,
+          updatedAt: Date.now(),
+          candidates,
+          qrEntries: {
+            2: Array.from(nextQr[2].entries()),
+            3: Array.from(nextQr[3].entries()),
+            4: Array.from(nextQr[4].entries()),
+          },
+          excelFilesLoaded: nextFiles,
+          listFileName,
+        });
+
+        if (isSupabaseConfigured) {
+          setCloudSyncing(true);
+          try {
+            await cloudSaveQrCodes({
+              examId,
+              examDate,
+              listFileName,
+              excelFilesLoaded: nextFiles,
+              candidateCount: candidates.length,
+              qrData: nextQr,
+            });
+          } finally {
+            setCloudSyncing(false);
+          }
+        }
+        setSavedExams(
+          isSupabaseConfigured ? await cloudListExams() : await listExamSummaries()
+        );
+
+        showToast(
+          `Đã nạp ${files.length} file Excel (${totalRows} mã QR: M2=${nextQr[2].size}, M3=${nextQr[3].size}, M4=${nextQr[4].size})`,
+          "success"
+        );
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : "Lỗi không xác định";
+        showToast(`Lỗi đọc file Excel: ${msg}`, "error");
+      } finally {
+        setExcelLoading(false);
+      }
+    },
+    [qrData, excelFilesLoaded, examId, examDate, candidates, listFileName, showToast]
+  );
+
+  const findCandidate = useCallback(
+    (query: string): Candidate | null => {
+      const q = query.trim();
+      if (!q) return null;
+      const sbdNorm = normalizeSbd(q);
+      if (bySbd.has(sbdNorm)) return bySbd.get(sbdNorm) || null;
+      const cccdNorm = normalizeCccd(q);
+      if (cccdNorm.length >= 9 && byCccd.has(cccdNorm)) return byCccd.get(cccdNorm) || null;
+      const lq = q.toLowerCase();
+      return candidates.find((c) => c.name.toLowerCase().includes(lq)) || null;
+    },
+    [bySbd, byCccd, candidates]
+  );
+
+  const confirmScan = useCallback(
+    (cccd: string, mon: SubjectNumber): SubjectNumber | null => {
+      const cand = byCccd.get(cccd);
+      const subjects = getSubjectsForClass(cand?.hang);
+      const current = progress[cccd] || { ...EMPTY_PROGRESS };
+      if (current.failed) {
+        showToast("Thí sinh đang ở trạng thái THI TRƯỢT. Hãy hủy trạng thái trượt trước nếu muốn quét tiếp.", "error");
+        return null;
+      }
+
+      // Enforce sequential order: cannot scan `mon` if an earlier subject with a QR is not yet scanned
+      const monIdx = subjects.indexOf(mon);
+      for (let i = 0; i < monIdx; i++) {
+        const prevMon = subjects[i];
+        if (qrData[prevMon].has(cccd) && !current[`m${prevMon}`]) {
+          showToast(`Chưa quét Môn ${prevMon}! Vui lòng quét theo đúng thứ tự.`, "error");
+          return null;
+        }
+      }
+
+      const updated: CandidateProgress = {
+        ...current,
+        [`m${mon}`]: Date.now(),
+        passed: mon === 4 ? true : current.passed,
+      };
+      saveProgress({ ...progress, [cccd]: updated });
+      cloudUpdateProgress(examId, cccd, updated);
+
+      if (mon === 4) {
+        showToast("Đã quét Môn 4 (115.000đ) — Cập nhật thí sinh ĐÃ THI ĐẠT!", "success");
+        return null;
+      }
+      showToast(`Đã xác nhận quét Môn ${mon}!`, "success");
+      const idx = subjects.indexOf(mon);
+      return idx >= 0 && idx < subjects.length - 1 ? subjects[idx + 1] : null;
+    },
+    [byCccd, examId, progress, qrData, saveProgress, showToast]
+  );
+
+  const undoScan = useCallback(
+    (cccd: string, mon: SubjectNumber) => {
+      const current = progress[cccd] || { ...EMPTY_PROGRESS };
+      const updated: CandidateProgress = {
+        ...current,
+        [`m${mon}`]: null,
+        passed: mon === 4 ? false : current.passed,
+      };
+      saveProgress({ ...progress, [cccd]: updated });
+      cloudUpdateProgress(examId, cccd, updated);
+      showToast(`Đã hoàn tác trạng thái Môn ${mon}`);
+    },
+    [examId, progress, saveProgress, showToast]
+  );
+
+  const markFailed = useCallback(
+    (cccd: string, mon: SubjectNumber) => {
+      const current = progress[cccd] || { ...EMPTY_PROGRESS };
+      const updated: CandidateProgress = {
+        ...current,
+        passed: false,
+        failed: true,
+        failedAt: Date.now(),
+        failedReason: `Trượt Môn ${mon}`,
+      };
+      saveProgress({ ...progress, [cccd]: updated });
+      cloudUpdateProgress(examId, cccd, updated);
+      showToast(`Đã cập nhật thí sinh THI TRƯỢT (Môn ${mon})`, "error");
+    },
+    [examId, progress, saveProgress, showToast]
+  );
+
+  const undoFailed = useCallback(
+    (cccd: string) => {
+      const current = progress[cccd] || { ...EMPTY_PROGRESS };
+      const updated: CandidateProgress = {
+        ...current,
+        failed: false,
+        failedAt: null,
+        failedReason: "",
+      };
+      saveProgress({ ...progress, [cccd]: updated });
+      cloudUpdateProgress(examId, cccd, updated);
+      showToast("Đã hủy trạng thái thi trượt!");
+    },
+    [examId, progress, saveProgress, showToast]
+  );
+
+  const handleExportExcel = useCallback(() => {
+    const rows = candidates.map((c, idx) => {
+      const p = progress[c.cccd] || EMPTY_PROGRESS;
+      return {
+        STT: idx + 1,
+        SBD: c.sbd,
+        "Họ và tên": c.name,
+        "Ngày sinh": c.dob,
+        "Số CCCD": c.cccd,
+        "Hạng GPLX": c.hang,
+        "Nội dung SH": c.noiDungSh || "",
+        "Môn 2": p.m2 ? `Đã quét (${formatTime(p.m2)})` : "Chưa quét",
+        "Môn 3": isMotoClass(c.hang)
+          ? "Không thi"
+          : p.m3
+          ? `Đã quét (${formatTime(p.m3)})`
+          : "Chưa quét",
+        "Môn 4 (115k)": p.m4 ? `Đã quét (${formatTime(p.m4)})` : "Chưa quét",
+        "Kết quả": p.failed
+          ? `KHÔNG ĐẠT (${p.failedReason || "Thi trượt"})`
+          : p.passed
+          ? "ĐÃ THI ĐẠT"
+          : "Đang thi",
+      };
+    });
+
+    const ws = XLSX.utils.json_to_sheet(rows);
+    ws["!cols"] = [
+      { wch: 6 },
+      { wch: 8 },
+      { wch: 26 },
+      { wch: 13 },
+      { wch: 16 },
+      { wch: 11 },
+      { wch: 20 },
+      { wch: 18 },
+      { wch: 18 },
+      { wch: 18 },
+      { wch: 24 },
+    ];
+
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, "KetQuaSatHach");
+    XLSX.writeFile(wb, `KetQua_QR_SatHach_${examId}.xlsx`);
+    showToast("Đã xuất file Excel (.xlsx) kết quả!", "success");
+  }, [candidates, progress, examId, showToast]);
+
+  const handleResetProgress = useCallback(() => {
+    if (!confirm("Bạn có chắc muốn xóa toàn bộ tiến độ đã quét của kỳ sát hạch này?")) return;
+    saveProgress({});
+    cloudResetExamProgress(examId);
+    showToast("Đã đặt lại toàn bộ tiến độ!");
+  }, [examId, saveProgress, showToast]);
+
+  const handleDeleteExam = useCallback(
+    async (targetId?: string) => {
+      const idToDelete = targetId || examId;
+      if (
+        !confirm(
+          `Xóa toàn bộ dữ liệu của kỳ sát hạch "${idToDelete}" trên cả Cloud & Local?`
+        )
+      ) {
+        return;
+      }
+      await deleteExamSession(idToDelete);
+      await cloudDeleteExam(idToDelete);
+      const remaining = isSupabaseConfigured
+        ? await cloudListExams()
+        : await listExamSummaries();
+      setSavedExams(remaining);
+      if (idToDelete === examId) {
+        if (remaining.length > 0) {
+          await loadExamFromCloudOrLocal(remaining[0].examId);
+        } else {
+          handleCreateNewExam();
+        }
+      }
+      showToast(`Đã xóa kỳ sát hạch ${idToDelete}!`);
+    },
+    [examId, loadExamFromCloudOrLocal, handleCreateNewExam, showToast]
+  );
+
+  return (
+    <ExamContext.Provider
+      value={{
+        examId,
+        examDate,
+        savedExams,
+        candidates,
+        bySbd,
+        byCccd,
+        allClasses,
+        qrData,
+        progress,
+        listStatus,
+        listFileName,
+        excelFilesLoaded,
+        excelLoading,
+        cloudSyncing,
+        isCloudEnabled: isSupabaseConfigured,
+        stats,
+        showToast,
+        findCandidate,
+        handleCandidateListUpload,
+        handleExcelFilesUpload,
+        handleSelectExam,
+        handleCreateNewExam,
+        confirmScan,
+        undoScan,
+        markFailed,
+        undoFailed,
+        handleExportExcel,
+        handleResetProgress,
+        handleDeleteExam,
+      }}
+    >
+      {children}
+      {toast && (
+        <div
+          className={`fixed bottom-5 right-5 z-50 px-4 py-3 rounded-xl text-sm font-semibold text-white shadow-lg transition ${
+            toast.type === "success"
+              ? "bg-green-700"
+              : toast.type === "error"
+              ? "bg-red-700"
+              : "bg-slate-900"
+          }`}
+        >
+          {toast.msg}
+        </div>
+      )}
+    </ExamContext.Provider>
+  );
+}
+
+export function useExam() {
+  const ctx = useContext(ExamContext);
+  if (!ctx) throw new Error("useExam must be used inside ExamProvider");
+  return ctx;
+}
