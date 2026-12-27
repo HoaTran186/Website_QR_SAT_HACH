@@ -33,33 +33,40 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <div className="max-w-7xl mx-auto px-4 pt-3.5 pb-2">
           {/* Top row: Brand + Exam Selector */}
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <h1 className="text-lg sm:text-xl font-bold flex items-center gap-2">
-                <QrCode className="w-6 h-6" />
-                QR Thanh Toán Sát Hạch GPLX
-              </h1>
-              <p className="text-xs sm:text-sm text-blue-100 mt-0.5 flex items-center gap-2 flex-wrap">
-                <span>
-                  {candidates.length > 0
-                    ? `Khóa: ${examId}${examDate ? ` — Ngày: ${examDate}` : ""} — ${candidates.length} thí sinh`
-                    : "Chưa có dữ liệu — Chuyển sang mục Nạp dữ liệu để tải file Excel"}
-                </span>
-                {isCloudEnabled && (
-                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-white/15 text-[11px] font-semibold">
-                    {cloudSyncing ? (
-                      <>
-                        <Loader2 className="w-3 h-3 animate-spin" />
-                        Đang đồng bộ...
-                      </>
-                    ) : (
-                      <>
-                        <Cloud className="w-3 h-3 text-emerald-300" />
-                        Supabase Cloud
-                      </>
-                    )}
+            <div className="flex items-center gap-3">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src="/logo-icon.png"
+                alt="Logo Trung Tâm Sông Tiền"
+                className="w-11 h-11 rounded-full bg-white p-0.5 shadow-sm object-contain shrink-0"
+              />
+              <div>
+                <h1 className="text-base sm:text-lg font-bold leading-tight">
+                  QR Thanh Toán Sát Hạch — Sông Tiền
+                </h1>
+                <p className="text-xs sm:text-sm text-blue-100 mt-0.5 flex items-center gap-2 flex-wrap">
+                  <span>
+                    {candidates.length > 0
+                      ? `Khóa: ${examId}${examDate ? ` — Ngày: ${examDate}` : ""} — ${candidates.length} thí sinh`
+                      : "Chưa có dữ liệu — Chuyển sang mục Nạp dữ liệu để tải file Excel"}
                   </span>
-                )}
-              </p>
+                  {isCloudEnabled && (
+                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-white/15 text-[11px] font-semibold">
+                      {cloudSyncing ? (
+                        <>
+                          <Loader2 className="w-3 h-3 animate-spin" />
+                          Đang đồng bộ...
+                        </>
+                      ) : (
+                        <>
+                          <Cloud className="w-3 h-3 text-emerald-300" />
+                          Supabase Cloud
+                        </>
+                      )}
+                    </span>
+                  )}
+                </p>
+              </div>
             </div>
 
             <div className="flex flex-wrap items-center gap-2">

@@ -4,8 +4,9 @@ import { ExamProvider } from "@/context/ExamContext";
 import { AppShell } from "@/components/AppShell";
 
 export const metadata: Metadata = {
-  title: "QR Thanh Toán Sát Hạch GPLX",
-  description: "Tra cứu Số báo danh và quét mã QR thanh toán sát hạch GPLX từ Môn 2 đến Môn 4",
+  title: "QR Sát Hạch GPLX — Trung Tâm Sông Tiền",
+  description:
+    "Hệ thống tra cứu Số báo danh và quét mã QR thanh toán sát hạch GPLX — Trung tâm Đào tạo & Sát hạch Lái xe Sông Tiền",
 };
 
 export default function RootLayout({

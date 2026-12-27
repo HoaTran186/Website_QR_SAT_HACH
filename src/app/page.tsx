@@ -488,9 +488,17 @@ function ScanPageContent() {
           </div>
         </div>
       ) : (
-        <div className="mt-6 py-10 text-center text-slate-400 border-2 border-dashed border-slate-200 rounded-xl">
-          Nhập <strong>Số báo danh</strong> hoặc <strong>CCCD</strong> ở ô phía trên rồi nhấn{" "}
-          <strong>Enter</strong> để hiện thông tin &amp; mã QR thanh toán.
+        <div className="mt-5 py-10 px-4 text-center border-2 border-dashed border-slate-200 rounded-xl flex flex-col items-center justify-center gap-4">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src="/logo-banner.png"
+            alt="Trung Tâm Đào Tạo & Sát Hạch Lái Xe Sông Tiền"
+            className="max-w-md w-full h-auto object-contain opacity-95"
+          />
+          <p className="text-slate-500 text-sm">
+            Nhập <strong>Số báo danh</strong> hoặc <strong>CCCD</strong> ở ô phía trên rồi nhấn{" "}
+            <strong>Enter</strong> để hiện thông tin &amp; mã QR thanh toán.
+          </p>
         </div>
       )}
     </section>
