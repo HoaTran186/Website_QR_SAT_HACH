@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import { useExam } from "@/context/ExamContext";
 import { useAuth } from "@/context/AuthContext";
+import { UserManagementSection } from "@/components/UserManagementSection";
 
 export default function NhapDuLieuPage() {
   const { isAdmin, openLoginModal } = useAuth();
@@ -238,6 +239,9 @@ export default function NhapDuLieuPage() {
           </div>
         )}
       </section>
+
+      {/* User Management */}
+      <UserManagementSection />
     </div>
   );
 }

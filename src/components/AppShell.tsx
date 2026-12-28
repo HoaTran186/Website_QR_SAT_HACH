@@ -140,19 +140,21 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 </>
               )}
 
-              {isAdmin && (
-                <button
-                  onClick={() => {
-                    logoutAdmin();
-                    if (pathname === "/admin") router.push("/");
-                  }}
-                  className="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold bg-amber-500 hover:bg-amber-600 text-white shadow-xs transition inline-flex items-center gap-1.5 cursor-pointer"
-                  title="Đang ở chế độ Quản trị (Admin) — Bấm để đăng xuất"
-                >
-                  <LogOut className="w-4 h-4" />
-                  Thoát Admin
-                </button>
-              )}
+              <button
+                onClick={() => {
+                  logoutAdmin();
+                  router.push("/");
+                }}
+                className={`px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold shadow-xs transition inline-flex items-center gap-1.5 cursor-pointer ${
+                  isAdmin
+                    ? "bg-amber-500 hover:bg-amber-600 text-white"
+                    : "bg-white/15 hover:bg-white/25 border border-white/25 text-white"
+                }`}
+                title="Đăng xuất phiên làm việc"
+              >
+                <LogOut className="w-4 h-4" />
+                {isAdmin ? "Thoát Admin" : "Đăng xuất"}
+              </button>
             </div>
           </div>
 
