@@ -39,6 +39,7 @@ import {
 import { isSupabaseConfigured } from "@/lib/supabase";
 import {
   cloudDeleteExam,
+  cloudFetchAllQrImages,
   cloudFetchCandidateQrs,
   cloudFetchProgressOnly,
   cloudListExams,
@@ -267,7 +268,7 @@ export function ExamProvider({ children }: { children: React.ReactNode }) {
             } catch {
               // ignore
             }
-            // Cache locally in IndexedDB so subsequent reloads are instant!
+            // Save metadata cache immediately
             await saveExamSession({
               examId: cloud.examId,
               examDate: cloud.examDate,
@@ -280,6 +281,39 @@ export function ExamProvider({ children }: { children: React.ReactNode }) {
               },
               excelFilesLoaded: cloud.excelFilesLoaded,
               listFileName: cloud.listFileName,
+            });
+
+            // Silently prefetch ALL QR images in background so every SBD lookup is instant (0ms)!
+            cloudFetchAllQrImages(cloud.examId).then(async (imgs) => {
+              if (!imgs.length) return;
+              const fullQr: Record<SubjectNumber, Map<string, QrEntry>> = {
+                2: new Map(cloud.qrData[2]),
+                3: new Map(cloud.qrData[3]),
+                4: new Map(cloud.qrData[4]),
+              };
+              for (const item of imgs) {
+                const existing = fullQr[item.subject].get(item.cccd);
+                if (existing) {
+                  fullQr[item.subject].set(item.cccd, {
+                    ...existing,
+                    qrDataUrl: item.qrDataUrl,
+                  });
+                }
+              }
+              setQrData(fullQr);
+              await saveExamSession({
+                examId: cloud.examId,
+                examDate: cloud.examDate,
+                updatedAt: cloudUpdatedAt || Date.now(),
+                candidates: cloud.candidates,
+                qrEntries: {
+                  2: Array.from(fullQr[2].entries()),
+                  3: Array.from(fullQr[3].entries()),
+                  4: Array.from(fullQr[4].entries()),
+                },
+                excelFilesLoaded: cloud.excelFilesLoaded,
+                listFileName: cloud.listFileName,
+              });
             });
             return true;
           }

@@ -171,6 +171,36 @@ export async function cloudLoadExam(
   };
 }
 
+export async function cloudFetchAllQrImages(
+  examId: string
+): Promise<Array<{ cccd: string; subject: SubjectNumber; qrDataUrl: string }>> {
+  if (!isSupabaseConfigured || !supabase || !examId) return [];
+  const rows: Array<{ cccd: string; subject: SubjectNumber; qrDataUrl: string }> = [];
+  let from = 0;
+  const pageSize = 500;
+  while (true) {
+    const { data, error } = await supabase
+      .from("qr_sh_qr_codes")
+      .select("cccd, subject, qr_data_url")
+      .eq("exam_id", examId)
+      .range(from, from + pageSize - 1);
+    if (error || !data || data.length === 0) break;
+    for (const r of data) {
+      const sub = Number(r.subject) as SubjectNumber;
+      if ((sub === 2 || sub === 3 || sub === 4) && r.qr_data_url) {
+        rows.push({
+          cccd: String(r.cccd),
+          subject: sub,
+          qrDataUrl: String(r.qr_data_url),
+        });
+      }
+    }
+    if (data.length < pageSize) break;
+    from += pageSize;
+  }
+  return rows;
+}
+
 export async function cloudFetchCandidateQrs(
   examId: string,
   cccd: string

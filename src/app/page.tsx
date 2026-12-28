@@ -3,7 +3,7 @@
 import React, { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { Camera, CheckCircle2, FolderUp, Lock, Search, Undo2, X, XCircle } from "lucide-react";
+import { Camera, CheckCircle2, FolderUp, Loader2, Lock, Search, Undo2, X, XCircle } from "lucide-react";
 import type { Candidate, SubjectNumber } from "@/types/exam";
 import { formatTime, getSubjectsForClass } from "@/lib/parsers";
 import { EMPTY_PROGRESS, useExam } from "@/context/ExamContext";
@@ -415,6 +415,11 @@ function ScanPageContent() {
                     alt={`Mã QR Môn ${activeMon}`}
                     className="max-w-[215px] max-h-[215px] object-contain"
                   />
+                ) : activeQrEntry ? (
+                  <div className="text-sm text-sky-700 font-semibold px-4 flex flex-col items-center gap-2">
+                    <Loader2 className="w-7 h-7 animate-spin text-sky-600" />
+                    <span>Đang tải mã QR...</span>
+                  </div>
                 ) : qrData[activeMon].size === 0 ? (
                   <div className="text-sm text-slate-400 px-4">
                     Chưa nạp file Excel Môn {activeMon}.
