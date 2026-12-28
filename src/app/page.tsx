@@ -1,12 +1,11 @@
 "use client";
 
-import React, { Suspense, useCallback, useEffect, useRef, useState } from "react";
+import React, { Suspense, useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import {
   Award,
   Calendar,
-  Camera,
   CheckCircle2,
   ClipboardList,
   CreditCard,
@@ -16,7 +15,6 @@ import {
   MapPin,
   Search,
   Undo2,
-  X,
   XCircle,
 } from "lucide-react";
 import type { Candidate, SubjectNumber } from "@/types/exam";
@@ -45,10 +43,6 @@ function ScanPageContent() {
   const [searchInput, setSearchInput] = useState<string>("");
   const [selectedCccd, setSelectedCccd] = useState<string | null>(null);
   const [activeMon, setActiveMon] = useState<SubjectNumber>(2);
-
-  // Camera scanner
-  const [cameraOpen, setCameraOpen] = useState<boolean>(false);
-  const scannerRef = useRef<{ stop: () => Promise<void>; isScanning: boolean } | null>(null);
 
   const selectCandidate = useCallback(
     (cand: Candidate | null, silent = false) => {
@@ -98,53 +92,6 @@ function ScanPageContent() {
     if (!selectedCccd) return;
     undoScan(selectedCccd, activeMon);
   };
-
-  const stopCamera = useCallback(async () => {
-    if (scannerRef.current?.isScanning) {
-      try {
-        await scannerRef.current.stop();
-      } catch {
-        // ignore
-      }
-    }
-    setCameraOpen(false);
-  }, []);
-
-  const startCamera = async () => {
-    setCameraOpen(true);
-    setTimeout(async () => {
-      try {
-        const { Html5Qrcode } = await import("html5-qrcode");
-        const qr = new Html5Qrcode("qr-reader-container");
-        scannerRef.current = qr;
-        await qr.start(
-          { facingMode: "environment" },
-          { fps: 10, qrbox: { width: 220, height: 220 } },
-          (decodedText) => {
-            setSearchInput(decodedText);
-            const cand = findCandidate(decodedText);
-            if (cand) {
-              stopCamera();
-              selectCandidate(cand);
-              showToast(`Đã quét: SBD ${cand.sbd} - ${cand.name}`, "success");
-            }
-          },
-          () => {}
-        );
-      } catch {
-        showToast("Không thể mở camera (cần HTTPS hoặc localhost)", "error");
-        setCameraOpen(false);
-      }
-    }, 100);
-  };
-
-  useEffect(() => {
-    return () => {
-      if (scannerRef.current?.isScanning) {
-        scannerRef.current.stop().catch(() => {});
-      }
-    };
-  }, []);
 
   if (candidates.length === 0) {
     return (
@@ -200,37 +147,14 @@ function ScanPageContent() {
             autoFocus
           />
         </div>
-        <div className="flex gap-2">
-          <button
-            onClick={handleSearch}
-            className="flex-1 sm:flex-none justify-center px-5 py-2.5 rounded-xl bg-sky-700 hover:bg-sky-800 text-white font-bold text-sm flex items-center gap-1.5 shadow-xs transition cursor-pointer"
-          >
-            <Search className="w-4 h-4" />
-            Tra cứu
-          </button>
-          <button
-            onClick={cameraOpen ? stopCamera : startCamera}
-            className="flex-1 sm:flex-none justify-center px-3.5 py-2.5 rounded-xl text-sm font-semibold border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 flex items-center gap-1.5 shadow-xs transition cursor-pointer"
-          >
-            <Camera className="w-4 h-4 text-sky-600" />
-            {cameraOpen ? "Tắt Camera" : "Quét Camera"}
-          </button>
-        </div>
+        <button
+          onClick={handleSearch}
+          className="justify-center px-6 py-2.5 rounded-xl bg-sky-700 hover:bg-sky-800 text-white font-bold text-sm flex items-center gap-1.5 shadow-xs transition cursor-pointer"
+        >
+          <Search className="w-4 h-4" />
+          Tra cứu
+        </button>
       </div>
-
-      {cameraOpen && (
-        <div className="mt-4 max-w-md rounded-xl overflow-hidden border-2 border-blue-600 bg-black">
-          <div id="qr-reader-container" className="w-full" />
-          <div className="p-2 bg-slate-900 text-center">
-            <button
-              onClick={stopCamera}
-              className="px-3 py-1 rounded-md text-xs font-semibold bg-red-600 text-white hover:bg-red-700 inline-flex items-center gap-1 cursor-pointer"
-            >
-              <X className="w-3.5 h-3.5" /> Đóng Camera
-            </button>
-          </div>
-        </div>
-      )}
 
       {selectedCandidate ? (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 mt-4 items-stretch">
