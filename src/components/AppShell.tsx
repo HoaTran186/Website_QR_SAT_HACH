@@ -4,6 +4,7 @@ import React, { useRef } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
+  BarChart3,
   Cloud,
   Download,
   FolderUp,
@@ -160,8 +161,17 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
           {/* Pill Navigation Tabs */}
           <nav className="flex gap-2 mt-2.5 pt-2.5 border-t border-white/15 overflow-x-auto pb-0.5">
-            {NAV_ITEMS.filter((item) => isAdmin || item.href !== "/admin").map(
-              ({ href, label, icon: Icon }) => {
+            {(isAdmin
+              ? [
+                  { href: "/", label: "Dashboard", icon: BarChart3 },
+                  { href: "/danh-sach", label: "Danh sách & Thống kê", icon: Users },
+                  { href: "/admin", label: "Nạp dữ liệu & User", icon: FolderUp },
+                ]
+              : [
+                  { href: "/", label: "Tra cứu & Quét QR", icon: QrCode },
+                  { href: "/danh-sach", label: "Danh sách & Thống kê", icon: Users },
+                ]
+            ).map(({ href, label, icon: Icon }) => {
                 const active = pathname === href;
                 return (
                   <Link

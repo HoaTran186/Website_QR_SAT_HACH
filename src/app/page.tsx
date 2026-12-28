@@ -8,6 +8,7 @@ import type { Candidate, SubjectNumber } from "@/types/exam";
 import { formatTime, getSubjectsForClass } from "@/lib/parsers";
 import { EMPTY_PROGRESS, useExam } from "@/context/ExamContext";
 import { useAuth } from "@/context/AuthContext";
+import { AdminDashboard } from "@/components/AdminDashboard";
 
 function ScanPageContent() {
   const searchParams = useSearchParams();
@@ -531,6 +532,10 @@ function ScanPageContent() {
 }
 
 export default function ScanPage() {
+  const { isAdmin } = useAuth();
+  if (isAdmin) {
+    return <AdminDashboard />;
+  }
   return (
     <Suspense fallback={<div className="p-8 text-center text-slate-400">Đang tải...</div>}>
       <ScanPageContent />
