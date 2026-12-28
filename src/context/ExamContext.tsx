@@ -39,6 +39,7 @@ import {
 import { isSupabaseConfigured } from "@/lib/supabase";
 import {
   cloudDeleteExam,
+  cloudFetchProgressOnly,
   cloudListExams,
   cloudLoadExam,
   cloudResetExamProgress,
@@ -202,7 +203,44 @@ export function ExamProvider({ children }: { children: React.ReactNode }) {
   );
 
   const loadExamFromCloudOrLocal = useCallback(
-    async (targetId: string) => {
+    async (targetId: string, cloudUpdatedAt?: number) => {
+      // 1. Check local IndexedDB cache first for instant load
+      const local = await loadExamSessionById(targetId);
+      const hasLocalQr =
+        local &&
+        (local.qrEntries?.[2]?.length > 0 ||
+          local.qrEntries?.[3]?.length > 0 ||
+          local.qrEntries?.[4]?.length > 0);
+
+      if (local && local.candidates?.length > 0) {
+        applySavedSession(local);
+
+        // If local cache is already up-to-date with cloud, only sync lightweight progress!
+        const isCacheFresh =
+          !isSupabaseConfigured ||
+          !cloudUpdatedAt ||
+          (hasLocalQr && (local.updatedAt || 0) >= cloudUpdatedAt);
+
+        if (isCacheFresh) {
+          if (isSupabaseConfigured) {
+            const latestProgress = await cloudFetchProgressOnly(targetId);
+            if (latestProgress) {
+              setProgress(latestProgress);
+              try {
+                localStorage.setItem(
+                  `qr_sathach_progress_${targetId}`,
+                  JSON.stringify(latestProgress)
+                );
+              } catch {
+                // ignore
+              }
+            }
+          }
+          return true;
+        }
+      }
+
+      // 2. Cache missing or stale -> full load from Supabase Cloud & save to IndexedDB cache
       if (isSupabaseConfigured) {
         setCloudSyncing(true);
         try {
@@ -227,18 +265,28 @@ export function ExamProvider({ children }: { children: React.ReactNode }) {
             } catch {
               // ignore
             }
+            // Cache locally in IndexedDB so subsequent reloads are instant!
+            await saveExamSession({
+              examId: cloud.examId,
+              examDate: cloud.examDate,
+              updatedAt: cloudUpdatedAt || Date.now(),
+              candidates: cloud.candidates,
+              qrEntries: {
+                2: Array.from(cloud.qrData[2].entries()),
+                3: Array.from(cloud.qrData[3].entries()),
+                4: Array.from(cloud.qrData[4].entries()),
+              },
+              excelFilesLoaded: cloud.excelFilesLoaded,
+              listFileName: cloud.listFileName,
+            });
             return true;
           }
         } finally {
           setCloudSyncing(false);
         }
       }
-      const local = await loadExamSessionById(targetId);
-      if (local) {
-        applySavedSession(local);
-        return true;
-      }
-      return false;
+
+      return Boolean(local);
     },
     [applySavedSession]
   );
@@ -246,8 +294,8 @@ export function ExamProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     let active = true;
     (async () => {
-      const cloudList = isSupabaseConfigured ? await cloudListExams() : [];
       const localList = await listExamSummaries();
+      const cloudList = isSupabaseConfigured ? await cloudListExams() : [];
       if (!active) return;
 
       // Merge cloud + local exam summaries (cloud takes precedence)
@@ -261,11 +309,10 @@ export function ExamProvider({ children }: { children: React.ReactNode }) {
       if (summaries.length === 0) return;
 
       const lastId = getLastExamId();
-      const targetId =
-        lastId && summaries.some((s) => s.examId === lastId)
-          ? lastId
-          : summaries[0].examId;
-      await loadExamFromCloudOrLocal(targetId);
+      const targetSummary =
+        (lastId && summaries.find((s) => s.examId === lastId)) || summaries[0];
+      const cloudSummary = cloudList.find((s) => s.examId === targetSummary.examId);
+      await loadExamFromCloudOrLocal(targetSummary.examId, cloudSummary?.updatedAt);
     })();
     return () => {
       active = false;
@@ -275,12 +322,13 @@ export function ExamProvider({ children }: { children: React.ReactNode }) {
   const handleSelectExam = useCallback(
     async (targetExamId: string) => {
       if (!targetExamId) return;
-      const ok = await loadExamFromCloudOrLocal(targetExamId);
+      const target = savedExams.find((s) => s.examId === targetExamId);
+      const ok = await loadExamFromCloudOrLocal(targetExamId, target?.updatedAt);
       if (ok) {
         showToast(`Đã chuyển sang kỳ sát hạch: ${targetExamId}`, "success");
       }
     },
-    [loadExamFromCloudOrLocal, showToast]
+    [loadExamFromCloudOrLocal, savedExams, showToast]
   );
 
   const handleCreateNewExam = useCallback(() => {

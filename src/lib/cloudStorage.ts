@@ -171,6 +171,43 @@ export async function cloudLoadExam(
   };
 }
 
+export async function cloudFetchProgressOnly(
+  examId: string
+): Promise<Record<string, CandidateProgress> | null> {
+  if (!isSupabaseConfigured || !supabase) return null;
+  const progress: Record<string, CandidateProgress> = {};
+  let from = 0;
+  const pageSize = 1000;
+  while (true) {
+    const { data, error } = await supabase
+      .from("qr_sh_candidates")
+      .select("cccd, m2_at, m3_at, m4_at, passed, failed, failed_at, failed_reason")
+      .eq("exam_id", examId)
+      .range(from, from + pageSize - 1);
+    if (error) {
+      console.warn("cloudFetchProgressOnly error:", error);
+      return null;
+    }
+    if (!data || data.length === 0) break;
+    for (const r of data) {
+      if (r.m2_at || r.m3_at || r.m4_at || r.passed || r.failed) {
+        progress[String(r.cccd)] = {
+          m2: r.m2_at ? Number(r.m2_at) : null,
+          m3: r.m3_at ? Number(r.m3_at) : null,
+          m4: r.m4_at ? Number(r.m4_at) : null,
+          passed: Boolean(r.passed),
+          failed: Boolean(r.failed),
+          failedAt: r.failed_at ? Number(r.failed_at) : null,
+          failedReason: String(r.failed_reason || ""),
+        };
+      }
+    }
+    if (data.length < pageSize) break;
+    from += pageSize;
+  }
+  return progress;
+}
+
 export async function cloudSaveCandidates(params: {
   examId: string;
   examDate: string;
