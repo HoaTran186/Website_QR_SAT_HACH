@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import "./globals.css";
+import { AuthProvider } from "@/context/AuthContext";
 import { ExamProvider } from "@/context/ExamContext";
 import { AppShell } from "@/components/AppShell";
 
@@ -20,9 +21,11 @@ export default function RootLayout({
         suppressHydrationWarning
         className="bg-slate-100 text-slate-900 antialiased min-h-screen"
       >
-        <ExamProvider>
-          <AppShell>{children}</AppShell>
-        </ExamProvider>
+        <AuthProvider>
+          <ExamProvider>
+            <AppShell>{children}</AppShell>
+          </ExamProvider>
+        </AuthProvider>
       </body>
     </html>
   );

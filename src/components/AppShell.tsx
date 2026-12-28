@@ -3,8 +3,19 @@
 import React from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { Cloud, Download, FolderUp, Loader2, Plus, QrCode, Users } from "lucide-react";
+import {
+  Cloud,
+  Download,
+  FolderUp,
+  Loader2,
+  LogOut,
+  Plus,
+  QrCode,
+  ShieldCheck,
+  Users,
+} from "lucide-react";
 import { useExam } from "@/context/ExamContext";
+import { useAuth } from "@/context/AuthContext";
 
 const NAV_ITEMS = [
   { href: "/", label: "Tra cứu & Quét QR", icon: QrCode },
@@ -15,6 +26,7 @@ const NAV_ITEMS = [
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
+  const { isAdmin, openLoginModal, logoutAdmin } = useAuth();
   const {
     examId,
     examDate,
@@ -87,30 +99,57 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   ))}
                 </select>
               )}
-              <button
-                onClick={() => {
-                  handleCreateNewExam();
-                  router.push("/nhap-du-lieu");
-                }}
-                className="px-3 py-1.5 rounded-lg text-sm font-semibold bg-emerald-500 hover:bg-emerald-600 text-white transition inline-flex items-center gap-1 cursor-pointer"
-              >
-                <Plus className="w-4 h-4" />
-                Kỳ mới
-              </button>
-              <button
-                onClick={handleExportExcel}
-                disabled={candidates.length === 0}
-                className="px-3 py-1.5 rounded-lg text-sm font-semibold bg-white/15 hover:bg-white/25 border border-white/25 transition disabled:opacity-40 inline-flex items-center gap-1.5 cursor-pointer"
-              >
-                <Download className="w-4 h-4" />
-                Xuất Excel
-              </button>
+              {isAdmin && (
+                <>
+                  <button
+                    onClick={() => {
+                      handleCreateNewExam();
+                      router.push("/nhap-du-lieu");
+                    }}
+                    className="px-3 py-1.5 rounded-lg text-sm font-semibold bg-emerald-500 hover:bg-emerald-600 text-white transition inline-flex items-center gap-1 cursor-pointer"
+                  >
+                    <Plus className="w-4 h-4" />
+                    Kỳ mới
+                  </button>
+                  <button
+                    onClick={handleExportExcel}
+                    disabled={candidates.length === 0}
+                    className="px-3 py-1.5 rounded-lg text-sm font-semibold bg-white/15 hover:bg-white/25 border border-white/25 transition disabled:opacity-40 inline-flex items-center gap-1.5 cursor-pointer"
+                  >
+                    <Download className="w-4 h-4" />
+                    Xuất Excel
+                  </button>
+                </>
+              )}
+
+              {isAdmin ? (
+                <button
+                  onClick={() => {
+                    logoutAdmin();
+                    if (pathname === "/nhap-du-lieu") router.push("/");
+                  }}
+                  className="px-3 py-1.5 rounded-lg text-sm font-semibold bg-amber-500 hover:bg-amber-600 text-white transition inline-flex items-center gap-1.5 cursor-pointer"
+                  title="Đang ở chế độ Quản trị (Admin) — Bấm để đăng xuất"
+                >
+                  <LogOut className="w-4 h-4" />
+                  Admin (Thoát)
+                </button>
+              ) : (
+                <button
+                  onClick={openLoginModal}
+                  className="px-3 py-1.5 rounded-lg text-sm font-semibold bg-white/15 hover:bg-white/25 border border-white/25 transition inline-flex items-center gap-1.5 cursor-pointer"
+                >
+                  <ShieldCheck className="w-4 h-4" />
+                  Admin
+                </button>
+              )}
             </div>
           </div>
 
           {/* Navigation Tabs */}
           <nav className="flex flex-wrap gap-1.5 mt-3 border-t border-white/15 pt-2.5">
-            {NAV_ITEMS.map(({ href, label, icon: Icon }) => {
+            {NAV_ITEMS.filter((item) => isAdmin || item.href !== "/nhap-du-lieu").map(
+              ({ href, label, icon: Icon }) => {
               const active = pathname === href;
               return (
                 <Link

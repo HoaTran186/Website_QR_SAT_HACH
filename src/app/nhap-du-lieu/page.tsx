@@ -5,13 +5,17 @@ import Link from "next/link";
 import {
   FileSpreadsheet,
   FileText,
+  Lock,
   QrCode,
   RotateCcw,
+  ShieldCheck,
   Trash2,
 } from "lucide-react";
 import { useExam } from "@/context/ExamContext";
+import { useAuth } from "@/context/AuthContext";
 
 export default function NhapDuLieuPage() {
+  const { isAdmin, openLoginModal } = useAuth();
   const {
     examId,
     savedExams,
@@ -26,6 +30,29 @@ export default function NhapDuLieuPage() {
     handleResetProgress,
     handleDeleteExam,
   } = useExam();
+
+  if (!isAdmin) {
+    return (
+      <div className="bg-white rounded-xl border border-slate-200 shadow-sm p-10 text-center space-y-4 max-w-lg mx-auto mt-6">
+        <div className="w-12 h-12 rounded-full bg-blue-50 text-blue-700 flex items-center justify-center mx-auto">
+          <Lock className="w-6 h-6" />
+        </div>
+        <h2 className="text-lg font-bold text-slate-900">
+          Khu vực dành riêng cho Quản trị viên (Admin)
+        </h2>
+        <p className="text-sm text-slate-500">
+          Chỉ Admin mới có quyền nạp danh sách thí sinh, nạp mã QR, chỉnh sửa và xuất file Excel.
+        </p>
+        <button
+          onClick={openLoginModal}
+          className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-blue-700 hover:bg-blue-800 text-white font-bold text-sm transition cursor-pointer"
+        >
+          <ShieldCheck className="w-4 h-4" />
+          Đăng nhập Admin
+        </button>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-5">
