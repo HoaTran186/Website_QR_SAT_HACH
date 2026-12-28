@@ -1,6 +1,6 @@
 "use client";
 
-import React from "react";
+import React, { useRef } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
@@ -11,7 +11,6 @@ import {
   LogOut,
   Plus,
   QrCode,
-  ShieldCheck,
   Users,
 } from "lucide-react";
 import { useExam } from "@/context/ExamContext";
@@ -27,6 +26,22 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
   const { isAdmin, openLoginModal, logoutAdmin } = useAuth();
+  const logoClicksRef = useRef<{ count: number; last: number }>({ count: 0, last: 0 });
+
+  const handleLogoSecretClick = () => {
+    if (isAdmin) return;
+    const now = Date.now();
+    if (now - logoClicksRef.current.last > 1500) {
+      logoClicksRef.current = { count: 1, last: now };
+    } else {
+      logoClicksRef.current.count += 1;
+      logoClicksRef.current.last = now;
+      if (logoClicksRef.current.count >= 5) {
+        logoClicksRef.current = { count: 0, last: 0 };
+        openLoginModal();
+      }
+    }
+  };
   const {
     examId,
     examDate,
@@ -50,7 +65,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               <img
                 src="/logo-icon.png"
                 alt="Logo Trung Tâm Sông Tiền"
-                className="w-11 h-11 rounded-full bg-white p-0.5 shadow-sm object-contain shrink-0"
+                onClick={handleLogoSecretClick}
+                className="w-11 h-11 rounded-full bg-white p-0.5 shadow-sm object-contain shrink-0 select-none"
               />
               <div>
                 <h1 className="text-base sm:text-lg font-bold leading-tight">
@@ -122,7 +138,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 </>
               )}
 
-              {isAdmin ? (
+              {isAdmin && (
                 <button
                   onClick={() => {
                     logoutAdmin();
@@ -133,14 +149,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 >
                   <LogOut className="w-4 h-4" />
                   Admin (Thoát)
-                </button>
-              ) : (
-                <button
-                  onClick={openLoginModal}
-                  className="px-3 py-1.5 rounded-lg text-sm font-semibold bg-white/15 hover:bg-white/25 border border-white/25 transition inline-flex items-center gap-1.5 cursor-pointer"
-                >
-                  <ShieldCheck className="w-4 h-4" />
-                  Admin
                 </button>
               )}
             </div>

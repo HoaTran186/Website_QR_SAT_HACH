@@ -3,8 +3,6 @@
 import React, { createContext, useCallback, useContext, useEffect, useState } from "react";
 import { Lock, X } from "lucide-react";
 
-const ADMIN_SESSION_KEY = "qr_sathach_is_admin";
-
 interface AuthContextValue {
   isAdmin: boolean;
   openLoginModal: () => void;
@@ -21,13 +19,18 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [loading, setLoading] = useState<boolean>(false);
 
   useEffect(() => {
-    try {
-      if (sessionStorage.getItem(ADMIN_SESSION_KEY) === "1") {
-        setIsAdmin(true);
-      }
-    } catch {
-      // ignore
-    }
+    let active = true;
+    fetch("/api/auth/admin", { method: "GET", cache: "no-store" })
+      .then((res) => res.json())
+      .then((data) => {
+        if (active && data?.isAdmin) setIsAdmin(true);
+      })
+      .catch(() => {
+        // ignore
+      });
+    return () => {
+      active = false;
+    };
   }, []);
 
   const openLoginModal = useCallback(() => {
@@ -36,13 +39,23 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setModalOpen(true);
   }, []);
 
+  // Secret keyboard shortcut: Ctrl + Shift + A opens Admin login modal
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.ctrlKey && e.shiftKey && e.key.toLowerCase() === "a") {
+        e.preventDefault();
+        if (!isAdmin) openLoginModal();
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [isAdmin, openLoginModal]);
+
   const logoutAdmin = useCallback(() => {
     setIsAdmin(false);
-    try {
-      sessionStorage.removeItem(ADMIN_SESSION_KEY);
-    } catch {
+    fetch("/api/auth/admin", { method: "DELETE" }).catch(() => {
       // ignore
-    }
+    });
   }, []);
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -58,11 +71,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       const data = await res.json();
       if (res.ok && data.ok) {
         setIsAdmin(true);
-        try {
-          sessionStorage.setItem(ADMIN_SESSION_KEY, "1");
-        } catch {
-          // ignore
-        }
         setModalOpen(false);
         setPassword("");
       } else {
