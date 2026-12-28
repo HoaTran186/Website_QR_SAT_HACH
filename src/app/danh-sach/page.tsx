@@ -56,23 +56,23 @@ export default function DanhSachPage() {
     <div className="space-y-5">
       {/* Stats */}
       <section className="grid grid-cols-2 lg:grid-cols-5 gap-3.5">
-        <div className="bg-white rounded-xl border border-slate-200 shadow-sm p-4">
+        <div className="bg-white rounded-2xl border border-slate-200 border-l-4 border-l-sky-600 shadow-xs p-4">
           <div className="text-xs font-bold uppercase text-slate-500">Tổng thí sinh</div>
           <div className="text-3xl font-extrabold text-slate-900 mt-1">{stats.total}</div>
         </div>
-        <div className="bg-white rounded-xl border border-slate-200 shadow-sm p-4">
+        <div className="bg-white rounded-2xl border border-slate-200 border-l-4 border-l-blue-500 shadow-xs p-4">
           <div className="text-xs font-bold uppercase text-slate-500">Đã quét Môn 2</div>
           <div className="text-3xl font-extrabold text-blue-600 mt-1">{stats.m2}</div>
         </div>
-        <div className="bg-white rounded-xl border border-slate-200 shadow-sm p-4">
+        <div className="bg-white rounded-2xl border border-slate-200 border-l-4 border-l-violet-500 shadow-xs p-4">
           <div className="text-xs font-bold uppercase text-slate-500">Đã quét Môn 3</div>
           <div className="text-3xl font-extrabold text-violet-600 mt-1">{stats.m3}</div>
         </div>
-        <div className="bg-white rounded-xl border border-slate-200 shadow-sm p-4">
-          <div className="text-xs font-bold uppercase text-slate-500">Đã thi đạt</div>
+        <div className="bg-white rounded-2xl border border-slate-200 border-l-4 border-l-green-600 shadow-xs p-4">
+          <div className="text-xs font-bold uppercase text-green-700">Đã thi đạt</div>
           <div className="text-3xl font-extrabold text-green-700 mt-1">{stats.passed}</div>
         </div>
-        <div className="bg-white rounded-xl border border-red-200 shadow-sm p-4">
+        <div className="bg-white rounded-2xl border border-slate-200 border-l-4 border-l-red-500 shadow-xs p-4">
           <div className="text-xs font-bold uppercase text-red-600">Thi trượt</div>
           <div className="text-3xl font-extrabold text-red-700 mt-1">{stats.failed}</div>
         </div>
@@ -92,41 +92,112 @@ export default function DanhSachPage() {
           </span>
         </div>
 
-        <div className="flex flex-wrap gap-2.5 mb-3.5">
+        <div className="flex flex-col sm:flex-row flex-wrap gap-2.5 mb-3.5">
           <input
             type="text"
             value={filterText}
             onChange={(e) => setFilterText(e.target.value)}
             placeholder="Lọc theo SBD, họ tên, CCCD..."
-            className="px-3 py-2 text-sm border border-slate-300 rounded-lg min-w-[240px] focus:outline-none focus:border-blue-600"
+            className="w-full sm:w-auto sm:min-w-[240px] px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-sky-600"
           />
-          <select
-            value={filterStatus}
-            onChange={(e) =>
-              setFilterStatus(e.target.value as "all" | "passed" | "failed" | "pending")
-            }
-            className="px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white"
-          >
-            <option value="all">Tất cả trạng thái</option>
-            <option value="passed">Đã thi đạt (xong Môn 4)</option>
-            <option value="failed">Thi trượt (Không đạt)</option>
-            <option value="pending">Đang thi</option>
-          </select>
-          <select
-            value={filterClass}
-            onChange={(e) => setFilterClass(e.target.value)}
-            className="px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white"
-          >
-            <option value="all">Tất cả hạng GPLX</option>
-            {allClasses.map((cls) => (
-              <option key={cls} value={cls}>
-                Hạng {cls}
-              </option>
-            ))}
-          </select>
+          <div className="grid grid-cols-2 sm:flex gap-2">
+            <select
+              value={filterStatus}
+              onChange={(e) =>
+                setFilterStatus(e.target.value as "all" | "passed" | "failed" | "pending")
+              }
+              className="px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white"
+            >
+              <option value="all">Tất cả trạng thái</option>
+              <option value="passed">Đã thi đạt (xong Môn 4)</option>
+              <option value="failed">Thi trượt (Không đạt)</option>
+              <option value="pending">Đang thi</option>
+            </select>
+            <select
+              value={filterClass}
+              onChange={(e) => setFilterClass(e.target.value)}
+              className="px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white"
+            >
+              <option value="all">Tất cả hạng GPLX</option>
+              {allClasses.map((cls) => (
+                <option key={cls} value={cls}>
+                  Hạng {cls}
+                </option>
+              ))}
+            </select>
+          </div>
         </div>
 
-        <div className="overflow-x-auto max-h-[600px] overflow-y-auto border border-slate-200 rounded-xl">
+        {/* Mobile Card View (< md) */}
+        <div className="md:hidden space-y-2.5 max-h-[600px] overflow-y-auto">
+          {filteredCandidates.length === 0 ? (
+            <div className="py-8 text-center text-slate-400 text-sm">
+              Không tìm thấy thí sinh phù hợp.
+            </div>
+          ) : (
+            filteredCandidates.map((c) => {
+              const p = progress[c.cccd] || EMPTY_PROGRESS;
+              return (
+                <div
+                  key={c.cccd + c.sbd + "-m"}
+                  onClick={() => router.push(`/?sbd=${encodeURIComponent(c.sbd)}`)}
+                  className="p-3.5 rounded-xl border border-slate-200 bg-slate-50/70 active:bg-sky-50 cursor-pointer space-y-2"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-2">
+                      <span className="px-2.5 py-0.5 rounded-md bg-sky-700 text-white text-xs font-extrabold">
+                        SBD {c.sbd}
+                      </span>
+                      <span className="text-xs font-bold text-sky-700">Hạng {c.hang}</span>
+                    </div>
+                    {p.failed ? (
+                      <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-red-100 text-red-800">
+                        KHÔNG ĐẠT
+                      </span>
+                    ) : p.passed ? (
+                      <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-green-100 text-green-800">
+                        ĐÃ THI ĐẠT
+                      </span>
+                    ) : (
+                      <span className="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-slate-200 text-slate-700">
+                        Đang thi
+                      </span>
+                    )}
+                  </div>
+                  <div className="font-bold text-slate-900 text-sm">{c.name}</div>
+                  <div className="text-xs text-slate-500 flex flex-wrap gap-x-3 gap-y-0.5">
+                    <span>CCCD: {c.cccd}</span>
+                    <span>NS: {c.dob}</span>
+                    {c.noiDungSh && <span>{c.noiDungSh}</span>}
+                  </div>
+                  <div className="flex flex-wrap gap-1.5 pt-1">
+                    {([2, 3, 4] as SubjectNumber[]).map((m) => {
+                      if (m === 3 && isMotoClass(c.hang)) return null;
+                      const ts = p[`m${m}`];
+                      const hasQr = qrData[m].has(c.cccd);
+                      if (!ts && !hasQr) return null;
+                      return (
+                        <span
+                          key={m}
+                          className={`px-2 py-0.5 rounded-full text-[11px] font-bold ${
+                            ts
+                              ? "bg-green-100 text-green-800"
+                              : "bg-white border border-slate-200 text-slate-600"
+                          }`}
+                        >
+                          M{m}: {ts ? `✓ ${formatTime(ts)}` : "Chờ quét"}
+                        </span>
+                      );
+                    })}
+                  </div>
+                </div>
+              );
+            })
+          )}
+        </div>
+
+        {/* Desktop Table View (>= md) */}
+        <div className="hidden md:block overflow-x-auto max-h-[600px] overflow-y-auto border border-slate-200 rounded-xl">
           <table className="w-full text-sm text-left border-collapse">
             <thead className="sticky top-0 bg-slate-50 border-b-2 border-slate-200 text-slate-700 font-bold">
               <tr>

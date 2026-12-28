@@ -42,6 +42,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       }
     }
   };
+
   const {
     examId,
     examDate,
@@ -55,9 +56,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   } = useExam();
 
   return (
-    <div className="min-h-screen bg-slate-100 text-slate-900 flex flex-col">
-      <header className="bg-gradient-to-r from-blue-900 to-blue-700 text-white shadow-md">
-        <div className="max-w-7xl mx-auto px-4 pt-3.5 pb-2">
+    <div className="min-h-screen bg-slate-50 text-slate-900 flex flex-col">
+      <header className="bg-gradient-to-r from-sky-950 via-sky-900 to-blue-800 text-white shadow-md border-b-2 border-amber-400/80">
+        <div className="max-w-7xl mx-auto px-4 py-3">
           {/* Top row: Brand + Exam Selector */}
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-3">
@@ -66,17 +67,18 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 src="/logo-icon.png"
                 alt="Logo Trung Tâm Sông Tiền"
                 onClick={handleLogoSecretClick}
-                className="w-11 h-11 rounded-full bg-white p-0.5 shadow-sm object-contain shrink-0 select-none"
+                className="w-11 h-11 rounded-full bg-white p-0.5 shadow-md ring-2 ring-amber-400/60 object-contain shrink-0 select-none"
               />
               <div>
-                <h1 className="text-base sm:text-lg font-bold leading-tight">
-                  QR Thanh Toán Sát Hạch — Sông Tiền
+                <h1 className="text-base sm:text-lg font-extrabold tracking-tight leading-tight">
+                  TRUNG TÂM SÁT HẠCH LÁI XE{" "}
+                  <span className="text-amber-300">SÔNG TIỀN</span>
                 </h1>
-                <p className="text-xs sm:text-sm text-blue-100 mt-0.5 flex items-center gap-2 flex-wrap">
+                <p className="text-xs text-sky-100 mt-0.5 flex items-center gap-2 flex-wrap">
                   <span>
                     {candidates.length > 0
-                      ? `Khóa: ${examId}${examDate ? ` — Ngày: ${examDate}` : ""} — ${candidates.length} thí sinh`
-                      : "Chưa có dữ liệu — Chuyển sang mục Nạp dữ liệu để tải file Excel"}
+                      ? `Khóa: ${examId}${examDate ? ` · Ngày: ${examDate}` : ""} · ${candidates.length} thí sinh`
+                      : "Hệ thống tra cứu & thanh toán QR sát hạch GPLX"}
                   </span>
                   {isCloudEnabled && (
                     <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-white/15 text-[11px] font-semibold">
@@ -88,7 +90,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                       ) : (
                         <>
                           <Cloud className="w-3 h-3 text-emerald-300" />
-                          Supabase Cloud
+                          Cloud
                         </>
                       )}
                     </span>
@@ -97,12 +99,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               </div>
             </div>
 
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
               {savedExams.length > 0 && (
                 <select
                   value={savedExams.some((s) => s.examId === examId) ? examId : ""}
                   onChange={(e) => handleSelectExam(e.target.value)}
-                  className="px-3 py-1.5 rounded-lg text-sm font-semibold bg-white text-slate-900 border border-white/30 cursor-pointer max-w-[250px]"
+                  className="flex-1 sm:flex-none px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold bg-white text-slate-900 border border-white/30 shadow-xs cursor-pointer sm:max-w-[240px]"
                   title="Chọn kỳ sát hạch đã lưu"
                 >
                   <option value="" disabled>
@@ -122,7 +124,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                       handleCreateNewExam();
                       router.push("/admin");
                     }}
-                    className="px-3 py-1.5 rounded-lg text-sm font-semibold bg-emerald-500 hover:bg-emerald-600 text-white transition inline-flex items-center gap-1 cursor-pointer"
+                    className="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold bg-emerald-500 hover:bg-emerald-600 text-white shadow-xs transition inline-flex items-center gap-1 cursor-pointer"
                   >
                     <Plus className="w-4 h-4" />
                     Kỳ mới
@@ -130,7 +132,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   <button
                     onClick={handleExportExcel}
                     disabled={candidates.length === 0}
-                    className="px-3 py-1.5 rounded-lg text-sm font-semibold bg-white/15 hover:bg-white/25 border border-white/25 transition disabled:opacity-40 inline-flex items-center gap-1.5 cursor-pointer"
+                    className="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold bg-white/15 hover:bg-white/25 border border-white/25 transition disabled:opacity-40 inline-flex items-center gap-1.5 cursor-pointer"
                   >
                     <Download className="w-4 h-4" />
                     Xuất Excel
@@ -144,43 +146,48 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                     logoutAdmin();
                     if (pathname === "/admin") router.push("/");
                   }}
-                  className="px-3 py-1.5 rounded-lg text-sm font-semibold bg-amber-500 hover:bg-amber-600 text-white transition inline-flex items-center gap-1.5 cursor-pointer"
+                  className="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold bg-amber-500 hover:bg-amber-600 text-white shadow-xs transition inline-flex items-center gap-1.5 cursor-pointer"
                   title="Đang ở chế độ Quản trị (Admin) — Bấm để đăng xuất"
                 >
                   <LogOut className="w-4 h-4" />
-                  Admin (Thoát)
+                  Thoát Admin
                 </button>
               )}
             </div>
           </div>
 
-          {/* Navigation Tabs */}
-          <nav className="flex flex-wrap gap-1.5 mt-3 border-t border-white/15 pt-2.5">
+          {/* Pill Navigation Tabs */}
+          <nav className="flex gap-2 mt-2.5 pt-2.5 border-t border-white/15 overflow-x-auto pb-0.5">
             {NAV_ITEMS.filter((item) => isAdmin || item.href !== "/admin").map(
               ({ href, label, icon: Icon }) => {
-              const active = pathname === href;
-              return (
-                <Link
-                  key={href}
-                  href={href}
-                  className={`px-4 py-2 rounded-t-lg text-sm font-bold inline-flex items-center gap-2 transition ${
-                    active
-                      ? "bg-slate-100 text-blue-900 shadow-sm"
-                      : "text-blue-100 hover:bg-white/15 hover:text-white"
-                  }`}
-                >
-                  <Icon className="w-4 h-4" />
-                  {label}
-                </Link>
-              );
-            })}
+                const active = pathname === href;
+                return (
+                  <Link
+                    key={href}
+                    href={href}
+                    className={`px-3.5 sm:px-4 py-1.5 rounded-full text-xs sm:text-sm font-bold inline-flex items-center gap-1.5 transition whitespace-nowrap shrink-0 ${
+                      active
+                        ? "bg-white text-sky-900 shadow-sm"
+                        : "text-sky-100 hover:bg-white/15 hover:text-white"
+                    }`}
+                  >
+                    <Icon className="w-4 h-4" />
+                    {label}
+                  </Link>
+                );
+              }
+            )}
           </nav>
         </div>
       </header>
 
-      <main className="max-w-7xl w-full mx-auto px-4 py-5 pb-12 flex-1">
+      <main className="max-w-7xl w-full mx-auto px-4 py-4 flex-1">
         {children}
       </main>
+
+      <footer className="border-t border-slate-200 bg-white/80 py-2.5 text-center text-xs text-slate-400">
+        Trung Tâm Đào Tạo &amp; Sát Hạch Lái Xe Sông Tiền — Hệ thống Tra cứu &amp; QR Thanh Toán
+      </footer>
     </div>
   );
 }

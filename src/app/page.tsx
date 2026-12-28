@@ -168,33 +168,36 @@ function ScanPageContent() {
   const activeBlockingMon = getBlockingPrevMon(activeMon);
 
   return (
-    <section className="bg-white rounded-xl border border-slate-200 shadow-sm p-4">
-      <div className="flex flex-wrap items-center gap-2.5">
-        <div className="flex-1 min-w-[240px]">
+    <section className="bg-white rounded-2xl border border-slate-200/90 shadow-sm p-4 sm:p-5">
+      <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
+        <div className="flex-1 relative">
+          <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
           <input
             type="text"
             value={searchInput}
             onChange={(e) => setSearchInput(e.target.value)}
             onKeyDown={(e) => e.key === "Enter" && handleSearch()}
-            placeholder="Nhập Số báo danh (VD: 1, 112) hoặc số CCCD rồi nhấn Enter..."
-            className="w-full px-4 py-2.5 text-base font-semibold border-2 border-slate-300 rounded-xl focus:outline-none focus:border-blue-600 focus:ring-4 focus:ring-blue-600/10"
+            placeholder="Nhập Số báo danh (VD: 1, 112) hoặc CCCD..."
+            className="w-full pl-10 pr-4 py-2.5 text-base font-semibold bg-slate-50/70 border-2 border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:border-sky-600 focus:ring-4 focus:ring-sky-600/10 transition"
             autoFocus
           />
         </div>
-        <button
-          onClick={handleSearch}
-          className="px-5 py-2.5 rounded-xl bg-blue-700 hover:bg-blue-800 text-white font-bold text-sm flex items-center gap-1.5 transition cursor-pointer"
-        >
-          <Search className="w-4 h-4" />
-          Tra cứu
-        </button>
-        <button
-          onClick={cameraOpen ? stopCamera : startCamera}
-          className="px-3.5 py-2.5 rounded-xl text-sm font-semibold border border-slate-300 bg-white hover:bg-slate-50 flex items-center gap-1.5 cursor-pointer"
-        >
-          <Camera className="w-4 h-4 text-blue-600" />
-          {cameraOpen ? "Tắt Camera" : "Quét Camera"}
-        </button>
+        <div className="flex gap-2">
+          <button
+            onClick={handleSearch}
+            className="flex-1 sm:flex-none justify-center px-5 py-2.5 rounded-xl bg-sky-700 hover:bg-sky-800 text-white font-bold text-sm flex items-center gap-1.5 shadow-xs transition cursor-pointer"
+          >
+            <Search className="w-4 h-4" />
+            Tra cứu
+          </button>
+          <button
+            onClick={cameraOpen ? stopCamera : startCamera}
+            className="flex-1 sm:flex-none justify-center px-3.5 py-2.5 rounded-xl text-sm font-semibold border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 flex items-center gap-1.5 shadow-xs transition cursor-pointer"
+          >
+            <Camera className="w-4 h-4 text-sky-600" />
+            {cameraOpen ? "Tắt Camera" : "Quét Camera"}
+          </button>
+        </div>
       </div>
 
       {cameraOpen && (
@@ -242,7 +245,7 @@ function ScanPageContent() {
               </h3>
 
               {/* 2x2 balanced metadata grid */}
-              <div className="grid grid-cols-2 gap-2.5 text-sm">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-sm">
                 <div className="bg-white rounded-lg border border-slate-200 px-3 py-2">
                   <div className="text-xs text-slate-500">Số CCCD</div>
                   <div className="font-bold text-slate-900 font-mono mt-0.5">
@@ -492,17 +495,28 @@ function ScanPageContent() {
           </div>
         </div>
       ) : (
-        <div className="mt-5 py-10 px-4 text-center border-2 border-dashed border-slate-200 rounded-xl flex flex-col items-center justify-center gap-4">
+        <div className="mt-5 py-10 px-6 text-center bg-gradient-to-b from-slate-50 to-white border border-slate-200 rounded-2xl flex flex-col items-center justify-center gap-4">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src="/logo-banner.png"
             alt="Trung Tâm Đào Tạo & Sát Hạch Lái Xe Sông Tiền"
-            className="max-w-md w-full h-auto object-contain opacity-95"
+            className="max-w-md w-full h-auto object-contain"
           />
-          <p className="text-slate-500 text-sm">
+          <p className="text-slate-600 text-sm max-w-md">
             Nhập <strong>Số báo danh</strong> hoặc <strong>CCCD</strong> ở ô phía trên rồi nhấn{" "}
-            <strong>Enter</strong> để hiện thông tin &amp; mã QR thanh toán.
+            <strong>Enter</strong> để hiện thông tin thí sinh &amp; mã QR thanh toán.
           </p>
+          <div className="flex flex-wrap justify-center gap-2 text-xs font-semibold text-slate-500">
+            <span className="px-3 py-1 rounded-full bg-sky-50 text-sky-800 border border-sky-200">
+              1. Nhập SBD / Quét Camera
+            </span>
+            <span className="px-3 py-1 rounded-full bg-amber-50 text-amber-800 border border-amber-200">
+              2. Quét QR tuần tự Môn 2 → 4
+            </span>
+            <span className="px-3 py-1 rounded-full bg-green-50 text-green-800 border border-green-200">
+              3. Xong Môn 4 → ĐÃ THI ĐẠT
+            </span>
+          </div>
         </div>
       )}
     </section>
