@@ -19,7 +19,7 @@ import { useAuth } from "@/context/AuthContext";
 const NAV_ITEMS = [
   { href: "/", label: "Tra cứu & Quét QR", icon: QrCode },
   { href: "/danh-sach", label: "Danh sách & Thống kê", icon: Users },
-  { href: "/nhap-du-lieu", label: "Nạp dữ liệu & Kỳ thi", icon: FolderUp },
+  { href: "/admin", label: "Nạp dữ liệu & Kỳ thi", icon: FolderUp },
 ];
 
 export function AppShell({ children }: { children: React.ReactNode }) {
@@ -120,7 +120,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   <button
                     onClick={() => {
                       handleCreateNewExam();
-                      router.push("/nhap-du-lieu");
+                      router.push("/admin");
                     }}
                     className="px-3 py-1.5 rounded-lg text-sm font-semibold bg-emerald-500 hover:bg-emerald-600 text-white transition inline-flex items-center gap-1 cursor-pointer"
                   >
@@ -142,7 +142,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 <button
                   onClick={() => {
                     logoutAdmin();
-                    if (pathname === "/nhap-du-lieu") router.push("/");
+                    if (pathname === "/admin") router.push("/");
                   }}
                   className="px-3 py-1.5 rounded-lg text-sm font-semibold bg-amber-500 hover:bg-amber-600 text-white transition inline-flex items-center gap-1.5 cursor-pointer"
                   title="Đang ở chế độ Quản trị (Admin) — Bấm để đăng xuất"
@@ -156,7 +156,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
           {/* Navigation Tabs */}
           <nav className="flex flex-wrap gap-1.5 mt-3 border-t border-white/15 pt-2.5">
-            {NAV_ITEMS.filter((item) => isAdmin || item.href !== "/nhap-du-lieu").map(
+            {NAV_ITEMS.filter((item) => isAdmin || item.href !== "/admin").map(
               ({ href, label, icon: Icon }) => {
               const active = pathname === href;
               return (

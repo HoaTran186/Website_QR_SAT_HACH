@@ -135,7 +135,7 @@ function ScanPageContent() {
           Chưa có dữ liệu kỳ sát hạch nào được nạp.
         </p>
         <Link
-          href="/nhap-du-lieu"
+          href="/admin"
           className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-blue-700 hover:bg-blue-800 text-white font-bold text-sm transition"
         >
           <FolderUp className="w-4 h-4" />
@@ -414,7 +414,7 @@ function ScanPageContent() {
                   <div className="text-sm text-slate-400 px-4">
                     Chưa nạp file Excel Môn {activeMon}.
                     <br />
-                    <Link href="/nhap-du-lieu" className="text-blue-600 underline font-semibold">
+                    <Link href="/admin" className="text-blue-600 underline font-semibold">
                       Đi tới trang Nạp dữ liệu
                     </Link>
                   </div>
