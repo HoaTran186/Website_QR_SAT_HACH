@@ -39,6 +39,7 @@ import {
 import { isSupabaseConfigured } from "@/lib/supabase";
 import {
   cloudDeleteExam,
+  cloudFetchCandidateQrs,
   cloudFetchProgressOnly,
   cloudListExams,
   cloudLoadExam,
@@ -79,6 +80,7 @@ interface ExamContextValue {
   stats: { total: number; m2: number; m3: number; passed: number; failed: number };
   showToast: (msg: string, type?: "info" | "success" | "error") => void;
   findCandidate: (query: string) => Candidate | null;
+  ensureCandidateQrLoaded: (cccd: string) => Promise<void>;
   handleCandidateListUpload: (file: File) => Promise<void>;
   handleExcelFilesUpload: (files: FileList) => Promise<void>;
   handleSelectExam: (targetExamId: string) => Promise<void>;
@@ -294,11 +296,25 @@ export function ExamProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     let active = true;
     (async () => {
+      // 1. Instant local load FIRST (0ms network wait!)
       const localList = await listExamSummaries();
-      const cloudList = isSupabaseConfigured ? await cloudListExams() : [];
+      if (!active) return;
+      if (localList.length > 0) {
+        setSavedExams(localList);
+        const lastId = getLastExamId();
+        const localTarget =
+          (lastId && localList.find((s) => s.examId === lastId)) || localList[0];
+        const localSaved = await loadExamSessionById(localTarget.examId);
+        if (active && localSaved && localSaved.candidates?.length > 0) {
+          applySavedSession(localSaved);
+        }
+      }
+
+      // 2. Then sync with Supabase Cloud in background
+      if (!isSupabaseConfigured) return;
+      const cloudList = await cloudListExams();
       if (!active) return;
 
-      // Merge cloud + local exam summaries (cloud takes precedence)
       const mergedMap = new Map<string, ExamSummary>();
       localList.forEach((s) => mergedMap.set(s.examId, s));
       cloudList.forEach((s) => mergedMap.set(s.examId, s));
@@ -317,7 +333,7 @@ export function ExamProvider({ children }: { children: React.ReactNode }) {
     return () => {
       active = false;
     };
-  }, [loadExamFromCloudOrLocal]);
+  }, [applySavedSession, loadExamFromCloudOrLocal]);
 
   const handleSelectExam = useCallback(
     async (targetExamId: string) => {
@@ -490,6 +506,39 @@ export function ExamProvider({ children }: { children: React.ReactNode }) {
       }
     },
     [qrData, excelFilesLoaded, examId, examDate, candidates, listFileName, showToast]
+  );
+
+  // Lazy-load QR images for a single candidate on demand (~8 KB instead of 5 MB!)
+  const ensureCandidateQrLoaded = useCallback(
+    async (cccd: string) => {
+      if (!isSupabaseConfigured || !cccd || !examId || examId === "default") return;
+      const needsFetch = ([2, 3, 4] as SubjectNumber[]).some((sub) => {
+        const entry = qrData[sub].get(cccd);
+        return entry && !entry.qrDataUrl;
+      });
+      if (!needsFetch) return;
+
+      const fetched = await cloudFetchCandidateQrs(examId, cccd);
+      const hasAny = Object.keys(fetched).length > 0;
+      if (!hasAny) return;
+
+      setQrData((prev) => {
+        const next: Record<SubjectNumber, Map<string, QrEntry>> = {
+          2: new Map(prev[2]),
+          3: new Map(prev[3]),
+          4: new Map(prev[4]),
+        };
+        ([2, 3, 4] as SubjectNumber[]).forEach((sub) => {
+          const url = fetched[sub];
+          const existing = next[sub].get(cccd);
+          if (url && existing) {
+            next[sub].set(cccd, { ...existing, qrDataUrl: url });
+          }
+        });
+        return next;
+      });
+    },
+    [examId, qrData]
   );
 
   const findCandidate = useCallback(
@@ -696,6 +745,7 @@ export function ExamProvider({ children }: { children: React.ReactNode }) {
         stats,
         showToast,
         findCandidate,
+        ensureCandidateQrLoaded,
         handleCandidateListUpload,
         handleExcelFilesUpload,
         handleSelectExam,

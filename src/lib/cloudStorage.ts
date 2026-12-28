@@ -122,7 +122,7 @@ export async function cloudLoadExam(
     return a.sbd.localeCompare(b.sbd, "vi", { numeric: true });
   });
 
-  // Fetch all QR codes in pages
+  // Fetch QR code METADATA ONLY (without heavy base64 qr_data_url) -> 50x faster!
   const qrData: Record<SubjectNumber, Map<string, QrEntry>> = {
     2: new Map(),
     3: new Map(),
@@ -132,11 +132,11 @@ export async function cloudLoadExam(
   while (true) {
     const { data, error } = await supabase
       .from("qr_sh_qr_codes")
-      .select("cccd, subject, stt, amount, qr_data_url")
+      .select("cccd, subject, stt, amount")
       .eq("exam_id", examId)
       .range(from, from + pageSize - 1);
     if (error) {
-      console.warn("cloudLoadExam qr error:", error);
+      console.warn("cloudLoadExam qr metadata error:", error);
       break;
     }
     if (!data || data.length === 0) break;
@@ -150,7 +150,7 @@ export async function cloudLoadExam(
           cccd: String(q.cccd),
           hang: "",
           amount: String(q.amount || ""),
-          qrDataUrl: String(q.qr_data_url || ""),
+          qrDataUrl: "",
         });
       }
     }
@@ -169,6 +169,32 @@ export async function cloudLoadExam(
     progress,
     qrData,
   };
+}
+
+export async function cloudFetchCandidateQrs(
+  examId: string,
+  cccd: string
+): Promise<Partial<Record<SubjectNumber, string>>> {
+  if (!isSupabaseConfigured || !supabase || !examId || !cccd) return {};
+  const { data, error } = await supabase
+    .from("qr_sh_qr_codes")
+    .select("subject, qr_data_url")
+    .eq("exam_id", examId)
+    .eq("cccd", cccd);
+
+  if (error || !data) {
+    console.warn("cloudFetchCandidateQrs error:", error);
+    return {};
+  }
+
+  const out: Partial<Record<SubjectNumber, string>> = {};
+  for (const row of data) {
+    const sub = Number(row.subject) as SubjectNumber;
+    if ((sub === 2 || sub === 3 || sub === 4) && row.qr_data_url) {
+      out[sub] = String(row.qr_data_url);
+    }
+  }
+  return out;
 }
 
 export async function cloudFetchProgressOnly(

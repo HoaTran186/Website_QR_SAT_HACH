@@ -18,6 +18,7 @@ function ScanPageContent() {
     qrData,
     progress,
     findCandidate,
+    ensureCandidateQrLoaded,
     confirmScan,
     undoScan,
     markFailed,
@@ -40,6 +41,7 @@ function ScanPageContent() {
         return;
       }
       setSelectedCccd(cand.cccd);
+      ensureCandidateQrLoaded(cand.cccd);
       const p = progress[cand.cccd] || EMPTY_PROGRESS;
       const subjects = getSubjectsForClass(cand.hang);
 

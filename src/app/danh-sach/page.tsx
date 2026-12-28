@@ -15,6 +15,7 @@ export default function DanhSachPage() {
   const [filterText, setFilterText] = useState<string>("");
   const [filterStatus, setFilterStatus] = useState<"all" | "passed" | "failed" | "pending">("all");
   const [filterClass, setFilterClass] = useState<string>("all");
+  const [visibleCount, setVisibleCount] = useState<number>(50);
 
   const filteredCandidates = useMemo(() => {
     const q = filterText.trim().toLowerCase();
@@ -34,6 +35,11 @@ export default function DanhSachPage() {
       return true;
     });
   }, [candidates, progress, filterText, filterStatus, filterClass]);
+
+  const visibleCandidates = useMemo(
+    () => filteredCandidates.slice(0, visibleCount),
+    [filteredCandidates, visibleCount]
+  );
 
   if (candidates.length === 0) {
     return (
@@ -135,7 +141,7 @@ export default function DanhSachPage() {
               Không tìm thấy thí sinh phù hợp.
             </div>
           ) : (
-            filteredCandidates.map((c) => {
+            visibleCandidates.map((c) => {
               const p = progress[c.cccd] || EMPTY_PROGRESS;
               return (
                 <div
@@ -221,7 +227,7 @@ export default function DanhSachPage() {
                   </td>
                 </tr>
               ) : (
-                filteredCandidates.map((c) => {
+                visibleCandidates.map((c) => {
                   const p = progress[c.cccd] || EMPTY_PROGRESS;
                   return (
                     <tr
@@ -293,6 +299,17 @@ export default function DanhSachPage() {
             </tbody>
           </table>
         </div>
+
+        {filteredCandidates.length > visibleCount && (
+          <div className="mt-4 text-center">
+            <button
+              onClick={() => setVisibleCount((v) => v + 50)}
+              className="px-5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-sm transition cursor-pointer"
+            >
+              Xem thêm ({filteredCandidates.length - visibleCount} thí sinh còn lại)
+            </button>
+          </div>
+        )}
       </section>
     </div>
   );
