@@ -11,6 +11,12 @@ export function getSubjectsForClass(hang: string | undefined | null): SubjectNum
   return isMotoClass(hang) ? [2, 4] : [2, 3, 4];
 }
 
+export function getSubjectLabel(mon: SubjectNumber): string {
+  if (mon === 2) return "Hình";
+  if (mon === 3) return "Đường trường";
+  return "Phí cấp GPLX";
+}
+
 export function classifySubjectByAmount(amountStr: string | undefined | null): SubjectNumber {
   const num = parseInt(String(amountStr || "").replace(/\D/g, ""), 10);
   if (num === 115000) return 4;

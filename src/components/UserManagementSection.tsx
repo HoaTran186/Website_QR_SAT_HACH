@@ -117,14 +117,14 @@ export function UserManagementSection() {
   };
 
   return (
-    <section className="bg-white rounded-xl border border-slate-200 shadow-sm p-5">
+    <section className="bg-white/70 backdrop-blur-xl rounded-2xl border border-white/90 shadow-[0_8px_30px_rgb(2,132,199,0.08)] p-5">
       <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
         <div>
-          <h2 className="text-base font-bold text-slate-900 flex items-center gap-2">
+          <h3 className="text-base font-extrabold text-slate-900 flex items-center gap-2">
             <Users className="w-5 h-5 text-sky-700" />
-            Quản lý tài khoản Cán bộ / User ({users.length})
-          </h2>
-          <p className="text-xs text-slate-500 mt-0.5">
+            3. Quản lý tài khoản Cán bộ / User ({users.length})
+          </h3>
+          <p className="text-xs text-slate-600 mt-0.5">
             Tạo tài khoản cho từng cán bộ tra cứu (mật khẩu được mã hóa an toàn trên Supabase)
           </p>
         </div>
@@ -133,7 +133,7 @@ export function UserManagementSection() {
       {/* Add User Form */}
       <form
         onSubmit={handleCreate}
-        className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5 bg-slate-50 p-3.5 rounded-xl border border-slate-200 mb-4"
+        className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5 bg-white/60 backdrop-blur-md p-3.5 rounded-2xl border border-white/80 shadow-xs mb-4"
       >
         <input
           type="text"

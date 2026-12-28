@@ -67,11 +67,11 @@ export default function DanhSachPage() {
           <div className="text-3xl font-extrabold text-slate-900 mt-1">{stats.total}</div>
         </div>
         <div className="bg-white rounded-2xl border border-slate-200 border-l-4 border-l-blue-500 shadow-xs p-4">
-          <div className="text-xs font-bold uppercase text-slate-500">Đã quét Môn 2</div>
+          <div className="text-xs font-bold uppercase text-slate-500">Hình</div>
           <div className="text-3xl font-extrabold text-blue-600 mt-1">{stats.m2}</div>
         </div>
         <div className="bg-white rounded-2xl border border-slate-200 border-l-4 border-l-violet-500 shadow-xs p-4">
-          <div className="text-xs font-bold uppercase text-slate-500">Đã quét Môn 3</div>
+          <div className="text-xs font-bold uppercase text-slate-500">Đường trường</div>
           <div className="text-3xl font-extrabold text-violet-600 mt-1">{stats.m3}</div>
         </div>
         <div className="bg-white rounded-2xl border border-slate-200 border-l-4 border-l-green-600 shadow-xs p-4">
@@ -213,9 +213,9 @@ export default function DanhSachPage() {
                 <th className="py-2.5 px-3 whitespace-nowrap">Số CCCD</th>
                 <th className="py-2.5 px-3 whitespace-nowrap">Hạng</th>
                 <th className="py-2.5 px-3 whitespace-nowrap">Nội dung SH</th>
-                <th className="py-2.5 px-3 whitespace-nowrap">Môn 2</th>
-                <th className="py-2.5 px-3 whitespace-nowrap">Môn 3</th>
-                <th className="py-2.5 px-3 whitespace-nowrap">Môn 4</th>
+                <th className="py-2.5 px-3 whitespace-nowrap">Hình</th>
+                <th className="py-2.5 px-3 whitespace-nowrap">Đường trường</th>
+                <th className="py-2.5 px-3 whitespace-nowrap">Phí cấp GPLX</th>
                 <th className="py-2.5 px-3 whitespace-nowrap">Kết quả</th>
               </tr>
             </thead>

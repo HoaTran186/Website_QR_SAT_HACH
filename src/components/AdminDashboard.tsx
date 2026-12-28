@@ -57,9 +57,9 @@ export function AdminDashboard() {
     };
 
     return [
-      calc(2, "Môn 2", "Hình (70k / 350k)"),
-      calc(3, "Môn 3", "Đường trường Ô tô (80k)"),
-      calc(4, "Môn 4", "Cấp GPLX / Đạt (115k)"),
+      calc(2, "Hình", "70k / 350k"),
+      calc(3, "Đường trường", "Ô tô (80k)"),
+      calc(4, "Phí cấp GPLX", "115k — Đạt"),
     ];
   }, [candidates, progress]);
 
@@ -172,20 +172,20 @@ export function AdminDashboard() {
 
         <div className="bg-white rounded-2xl border border-slate-200 border-l-4 border-l-blue-500 shadow-xs p-4">
           <div className="flex items-center justify-between text-xs font-bold uppercase text-slate-500">
-            <span>Đã quét Môn 2</span>
+            <span>Hình</span>
             <QrCode className="w-4 h-4 text-blue-500" />
           </div>
           <div className="text-3xl font-extrabold text-blue-600 mt-1.5">{stats.m2}</div>
-          <div className="text-xs text-slate-400 mt-1">/ {qrData[2].size} mã QR M2</div>
+          <div className="text-xs text-slate-400 mt-1">/ {qrData[2].size} mã QR Hình</div>
         </div>
 
         <div className="bg-white rounded-2xl border border-slate-200 border-l-4 border-l-violet-500 shadow-xs p-4">
           <div className="flex items-center justify-between text-xs font-bold uppercase text-slate-500">
-            <span>Đã quét Môn 3</span>
+            <span>Đường trường</span>
             <QrCode className="w-4 h-4 text-violet-500" />
           </div>
           <div className="text-3xl font-extrabold text-violet-600 mt-1.5">{stats.m3}</div>
-          <div className="text-xs text-slate-400 mt-1">/ {qrData[3].size} mã QR M3</div>
+          <div className="text-xs text-slate-400 mt-1">/ {qrData[3].size} mã QR Ô tô</div>
         </div>
 
         <div className="bg-white rounded-2xl border border-slate-200 border-l-4 border-l-green-600 shadow-xs p-4">
@@ -358,8 +358,8 @@ export function AdminDashboard() {
                 <tr>
                   <th className="py-2.5 px-3">Hạng</th>
                   <th className="py-2.5 px-3 text-right">Tổng</th>
-                  <th className="py-2.5 px-3 text-right">Môn 2</th>
-                  <th className="py-2.5 px-3 text-right">Môn 3</th>
+                  <th className="py-2.5 px-3 text-right">Hình</th>
+                  <th className="py-2.5 px-3 text-right">Đường trường</th>
                   <th className="py-2.5 px-3 text-right text-green-700">Đạt</th>
                   <th className="py-2.5 px-3 text-right text-red-600">Rớt</th>
                   <th className="py-2.5 px-3 min-w-[140px]">Biểu đồ Đậu / Rớt</th>

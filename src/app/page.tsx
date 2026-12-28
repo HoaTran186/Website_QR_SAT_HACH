@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Camera, CheckCircle2, FolderUp, Loader2, Lock, Search, Undo2, X, XCircle } from "lucide-react";
 import type { Candidate, SubjectNumber } from "@/types/exam";
-import { formatTime, getSubjectsForClass } from "@/lib/parsers";
+import { formatTime, getSubjectLabel, getSubjectsForClass } from "@/lib/parsers";
 import { EMPTY_PROGRESS, useExam } from "@/context/ExamContext";
 import { useAuth } from "@/context/AuthContext";
 import { AdminDashboard } from "@/components/AdminDashboard";
@@ -292,7 +292,7 @@ function ScanPageContent() {
                 return (
                   <div key={mon} className="flex justify-between items-center text-sm">
                     <span className="text-slate-600 font-medium">
-                      Môn {mon} {mon === 4 ? "(115.000đ)" : ""}
+                      {getSubjectLabel(mon)}
                     </span>
                     {ts ? (
                       <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-green-100 text-green-800">
@@ -365,7 +365,7 @@ function ScanPageContent() {
                     >
                       <div className="font-extrabold text-sm text-slate-900 flex items-center justify-center gap-1">
                         {blockedBy && <Lock className="w-3.5 h-3.5 text-slate-500" />}
-                        Môn {mon} {mon === 4 ? "(115k)" : ""}
+                        {getSubjectLabel(mon)}
                       </div>
                       <div
                         className={`text-xs mt-0.5 font-semibold ${
@@ -394,7 +394,7 @@ function ScanPageContent() {
             <div className="my-3 flex flex-col items-center justify-center">
               <div className="flex items-baseline gap-2 mb-2">
                 <span className="text-sm font-semibold text-slate-500">
-                  Mã QR thanh toán Môn {activeMon}:
+                  Mã QR thanh toán {getSubjectLabel(activeMon)}:
                 </span>
                 <span className="text-xl font-extrabold text-red-600">
                   {activeQrEntry?.amount ? `${activeQrEntry.amount} VNĐ` : "---"}
@@ -456,7 +456,7 @@ function ScanPageContent() {
                     : `Đã quét Môn ${activeMon}`
                   : activeMon === 4
                   ? "Xác nhận Môn 4 → ĐẠT"
-                  : `Xác nhận đã quét Môn ${activeMon}`}
+                  : `Xác nhận đã quét ${getSubjectLabel(activeMon)}`}
               </button>
 
               {isCurrentMonDone && !selectedProgress.failed && (

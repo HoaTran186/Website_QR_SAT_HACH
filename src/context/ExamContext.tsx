@@ -687,13 +687,13 @@ export function ExamProvider({ children }: { children: React.ReactNode }) {
         "Số CCCD": c.cccd,
         "Hạng GPLX": c.hang,
         "Nội dung SH": c.noiDungSh || "",
-        "Môn 2": p.m2 ? `Đã quét (${formatTime(p.m2)})` : "Chưa quét",
-        "Môn 3": isMotoClass(c.hang)
+        "Hình": p.m2 ? `Đã quét (${formatTime(p.m2)})` : "Chưa quét",
+        "Đường trường": isMotoClass(c.hang)
           ? "Không thi"
           : p.m3
           ? `Đã quét (${formatTime(p.m3)})`
           : "Chưa quét",
-        "Môn 4 (115k)": p.m4 ? `Đã quét (${formatTime(p.m4)})` : "Chưa quét",
+        "Phí cấp GPLX": p.m4 ? `Đã quét (${formatTime(p.m4)})` : "Chưa quét",
         "Kết quả": p.failed
           ? `KHÔNG ĐẠT (${p.failedReason || "Thi trượt"})`
           : p.passed
