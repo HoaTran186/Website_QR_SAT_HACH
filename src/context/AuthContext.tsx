@@ -122,68 +122,93 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   // Full-screen Login Gate when not authenticated
   if (!authenticated) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-sky-950 via-sky-900 to-blue-800 flex items-center justify-center p-4">
-        <div className="bg-white rounded-2xl shadow-2xl border border-white/20 w-full max-w-md p-6 sm:p-8">
-          <div className="flex flex-col items-center text-center mb-6">
+      <div className="min-h-screen bg-gradient-to-br from-sky-950 via-sky-900 to-blue-900 flex items-center justify-center p-4">
+        <div className="bg-white rounded-3xl shadow-2xl border border-white/20 w-full max-w-4xl overflow-hidden grid grid-cols-1 lg:grid-cols-12">
+          {/* Left / Top Hero Photo */}
+          <div className="lg:col-span-7 relative min-h-[190px] sm:min-h-[240px] lg:min-h-[480px] bg-slate-900">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
-              src="/logo-banner.png"
+              src="/login-bg.jpg"
               alt="Trung Tâm Đào Tạo & Sát Hạch Lái Xe Sông Tiền"
-              className="max-w-[280px] w-full h-auto object-contain mb-3"
+              className="w-full h-full object-cover absolute inset-0"
             />
-            <h2 className="text-lg font-extrabold text-slate-900">
-              Đăng nhập Hệ thống Sát hạch QR
-            </h2>
-            <p className="text-xs text-slate-500 mt-1">
-              Khu vực nội bộ — Dùng tài khoản Cán bộ hoặc Quản trị viên
-            </p>
+            <div className="absolute inset-0 bg-gradient-to-t from-sky-950/85 via-sky-950/25 to-transparent" />
+            <div className="relative z-10 h-full flex flex-col justify-end p-5 sm:p-7 text-white">
+              <span className="inline-block w-fit px-3 py-1 rounded-full bg-amber-400/90 text-sky-950 text-[11px] font-extrabold uppercase tracking-wider mb-2">
+                Hệ thống Sát hạch GPLX
+              </span>
+              <h1 className="text-lg sm:text-2xl font-extrabold leading-snug drop-shadow-xs">
+                Trung Tâm Đào Tạo &amp; Sát Hạch Lái Xe Sông Tiền
+              </h1>
+              <p className="text-xs sm:text-sm text-sky-100 mt-1">
+                Tra cứu số báo danh · Quét mã QR thanh toán · Đồng bộ dữ liệu Cloud
+              </p>
+            </div>
           </div>
 
-          <form onSubmit={handleSubmit} className="space-y-4">
-            <div>
-              <label className="block text-sm font-bold text-slate-700 mb-1.5">
-                Tên đăng nhập
-              </label>
-              <div className="relative">
-                <User className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
-                <input
-                  type="text"
-                  value={loginUsername}
-                  onChange={(e) => setLoginUsername(e.target.value)}
-                  placeholder="VD: admin hoặc tên tài khoản cán bộ..."
-                  className="w-full pl-10 pr-4 py-2.5 border-2 border-slate-200 rounded-xl text-sm font-semibold focus:outline-none focus:border-sky-600 focus:ring-4 focus:ring-sky-600/10"
-                  autoFocus
-                  required
-                />
-              </div>
+          {/* Right / Bottom Login Form */}
+          <div className="lg:col-span-5 p-6 sm:p-8 flex flex-col justify-center bg-white">
+            <div className="flex flex-col items-center text-center mb-6">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src="/logo-banner.png"
+                alt="Logo Sông Tiền"
+                className="max-w-[230px] w-full h-auto object-contain mb-3"
+              />
+              <h2 className="text-lg font-extrabold text-slate-900">
+                Đăng nhập Hệ thống
+              </h2>
+              <p className="text-xs text-slate-500 mt-1">
+                Dùng tài khoản Cán bộ hoặc Quản trị viên
+              </p>
             </div>
 
-            <div>
-              <label className="block text-sm font-bold text-slate-700 mb-1.5">
-                Mật khẩu
-              </label>
-              <div className="relative">
-                <Lock className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
-                <input
-                  type="password"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  placeholder="Nhập mật khẩu..."
-                  className="w-full pl-10 pr-4 py-2.5 border-2 border-slate-200 rounded-xl text-sm font-semibold focus:outline-none focus:border-sky-600 focus:ring-4 focus:ring-sky-600/10"
-                  required
-                />
+            <form onSubmit={handleSubmit} className="space-y-4">
+              <div>
+                <label className="block text-sm font-bold text-slate-700 mb-1.5">
+                  Tên đăng nhập
+                </label>
+                <div className="relative">
+                  <User className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                  <input
+                    type="text"
+                    value={loginUsername}
+                    onChange={(e) => setLoginUsername(e.target.value)}
+                    placeholder="VD: admin hoặc tên tài khoản..."
+                    className="w-full pl-10 pr-4 py-2.5 border-2 border-slate-200 rounded-xl text-sm font-semibold focus:outline-none focus:border-sky-600 focus:ring-4 focus:ring-sky-600/10"
+                    autoFocus
+                    required
+                  />
+                </div>
               </div>
-              {error && <p className="text-xs font-semibold text-red-600 mt-1.5">{error}</p>}
-            </div>
 
-            <button
-              type="submit"
-              disabled={loading}
-              className="w-full py-3 rounded-xl text-sm font-bold bg-sky-700 hover:bg-sky-800 text-white shadow-sm disabled:opacity-50 transition cursor-pointer"
-            >
-              {loading ? "Đang xác thực..." : "Đăng nhập"}
-            </button>
-          </form>
+              <div>
+                <label className="block text-sm font-bold text-slate-700 mb-1.5">
+                  Mật khẩu
+                </label>
+                <div className="relative">
+                  <Lock className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                  <input
+                    type="password"
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    placeholder="Nhập mật khẩu..."
+                    className="w-full pl-10 pr-4 py-2.5 border-2 border-slate-200 rounded-xl text-sm font-semibold focus:outline-none focus:border-sky-600 focus:ring-4 focus:ring-sky-600/10"
+                    required
+                  />
+                </div>
+                {error && <p className="text-xs font-semibold text-red-600 mt-1.5">{error}</p>}
+              </div>
+
+              <button
+                type="submit"
+                disabled={loading}
+                className="w-full py-3 rounded-xl text-sm font-bold bg-sky-700 hover:bg-sky-800 text-white shadow-sm disabled:opacity-50 transition cursor-pointer"
+              >
+                {loading ? "Đang xác thực..." : "Đăng nhập"}
+              </button>
+            </form>
+          </div>
         </div>
       </div>
     );
