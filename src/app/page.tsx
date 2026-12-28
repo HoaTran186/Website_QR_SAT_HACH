@@ -459,7 +459,7 @@ function ScanPageContent() {
                   : `Xác nhận đã quét Môn ${activeMon}`}
               </button>
 
-              {isAdmin && isCurrentMonDone && !selectedProgress.failed && (
+              {isCurrentMonDone && !selectedProgress.failed && (
                 <button
                   onClick={handleUndo}
                   className="px-4 py-2.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 font-semibold text-sm inline-flex items-center gap-1.5 cursor-pointer"
@@ -470,15 +470,13 @@ function ScanPageContent() {
               )}
 
               {selectedProgress.failed ? (
-                isAdmin && (
-                  <button
-                    onClick={() => selectedCccd && undoFailed(selectedCccd)}
-                    className="px-4 py-2.5 rounded-xl border border-amber-300 bg-amber-50 hover:bg-amber-100 text-amber-800 font-bold text-sm inline-flex items-center gap-1.5 cursor-pointer"
-                  >
-                    <Undo2 className="w-4 h-4" />
-                    Hủy trạng thái trượt
-                  </button>
-                )
+                <button
+                  onClick={() => selectedCccd && undoFailed(selectedCccd)}
+                  className="px-4 py-2.5 rounded-xl border border-amber-300 bg-amber-50 hover:bg-amber-100 text-amber-800 font-bold text-sm inline-flex items-center gap-1.5 cursor-pointer"
+                >
+                  <Undo2 className="w-4 h-4" />
+                  Hủy trạng thái trượt
+                </button>
               ) : (
                 !selectedProgress.passed && (
                   <button
