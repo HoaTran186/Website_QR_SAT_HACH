@@ -162,8 +162,8 @@ function ScanPageContent() {
           <div className="bg-gradient-to-b from-slate-50 to-slate-100/60 rounded-2xl border border-slate-200/90 p-5 flex flex-col justify-between gap-4 shadow-xs">
             <div className="space-y-3.5">
               {/* Top Profile Header */}
-              <div className="flex items-start justify-between gap-3 pb-3.5 border-b border-slate-200/80">
-                <div className="min-w-0">
+              <div className="space-y-2.5 pb-3.5 border-b border-slate-200/80">
+                <div className="flex items-center justify-between gap-2 flex-wrap">
                   <div className="flex items-center gap-2 flex-wrap">
                     <span className="inline-flex items-center bg-gradient-to-r from-sky-600 to-blue-700 text-white text-sm font-extrabold px-3 py-1 rounded-lg shadow-xs tracking-wide">
                       SBD {selectedCandidate.sbd || "---"}
@@ -172,27 +172,28 @@ function ScanPageContent() {
                       Hạng {selectedCandidate.hang}
                     </span>
                   </div>
-                  <h3 className="text-xl sm:text-2xl font-extrabold text-slate-900 mt-2 leading-tight truncate">
-                    {selectedCandidate.name}
-                  </h3>
+
+                  {selectedProgress.failed ? (
+                    <span className="shrink-0 inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-bold bg-red-100 text-red-800 border border-red-200">
+                      <XCircle className="w-3.5 h-3.5" />
+                      KHÔNG ĐẠT
+                    </span>
+                  ) : selectedProgress.passed ? (
+                    <span className="shrink-0 inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-bold bg-green-100 text-green-800 border border-green-200">
+                      <CheckCircle2 className="w-3.5 h-3.5" />
+                      ĐÃ THI ĐẠT
+                    </span>
+                  ) : (
+                    <span className="shrink-0 inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-amber-100/90 text-amber-800 border border-amber-200">
+                      <span className="w-1.5 h-1.5 rounded-full bg-amber-500" />
+                      Đang thi
+                    </span>
+                  )}
                 </div>
 
-                {selectedProgress.failed ? (
-                  <span className="shrink-0 inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-bold bg-red-100 text-red-800 border border-red-200">
-                    <XCircle className="w-3.5 h-3.5" />
-                    KHÔNG ĐẠT
-                  </span>
-                ) : selectedProgress.passed ? (
-                  <span className="shrink-0 inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-bold bg-green-100 text-green-800 border border-green-200">
-                    <CheckCircle2 className="w-3.5 h-3.5" />
-                    ĐÃ THI ĐẠT
-                  </span>
-                ) : (
-                  <span className="shrink-0 inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-amber-100/90 text-amber-800 border border-amber-200">
-                    <span className="w-1.5 h-1.5 rounded-full bg-amber-500" />
-                    Đang thi
-                  </span>
-                )}
+                <h3 className="text-xl sm:text-2xl font-extrabold text-slate-900 leading-snug break-words">
+                  {selectedCandidate.name}
+                </h3>
               </div>
 
               {/* 2x2 balanced metadata grid */}
