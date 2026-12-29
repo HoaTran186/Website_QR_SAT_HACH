@@ -158,8 +158,8 @@ function ScanPageContent() {
   const activeBlockingMon = getBlockingPrevMon(activeMon);
 
   return (
-    <section className="bg-white rounded-2xl border border-slate-200/90 shadow-sm p-4 sm:p-5">
-      <div ref={searchBoxRef} className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
+    <section className="bg-white rounded-2xl border border-slate-200/90 shadow-sm p-3 sm:p-4">
+      <div ref={searchBoxRef} className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
         <div className="flex-1 relative">
           <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
           <input
@@ -168,13 +168,13 @@ function ScanPageContent() {
             onChange={(e) => setSearchInput(e.target.value)}
             onKeyDown={(e) => e.key === "Enter" && handleSearch()}
             placeholder="Nhập Số báo danh (VD: 1, 112) hoặc CCCD..."
-            className="w-full pl-10 pr-4 py-2.5 text-base font-semibold bg-slate-50/70 border-2 border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:border-sky-600 focus:ring-4 focus:ring-sky-600/10 transition"
+            className="w-full pl-10 pr-4 py-2 text-sm sm:text-base font-semibold bg-slate-50/70 border-2 border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:border-sky-600 focus:ring-4 focus:ring-sky-600/10 transition"
             autoFocus
           />
         </div>
         <button
           onClick={handleSearch}
-          className="justify-center px-6 py-2.5 rounded-xl bg-sky-700 hover:bg-sky-800 text-white font-bold text-sm flex items-center gap-1.5 shadow-xs transition cursor-pointer"
+          className="justify-center px-5 py-2 rounded-xl bg-sky-700 hover:bg-sky-800 text-white font-bold text-sm flex items-center gap-1.5 shadow-xs transition cursor-pointer"
         >
           <Search className="w-4 h-4" />
           Tra cứu
@@ -184,139 +184,131 @@ function ScanPageContent() {
       {selectedCandidate ? (
         <div
           ref={cardsContainerRef}
-          className="grid grid-cols-1 lg:grid-cols-2 gap-4 mt-4 items-stretch"
+          className="grid grid-cols-1 lg:grid-cols-2 gap-3 mt-3 items-stretch"
         >
-          {/* Left: Candidate Info (Balanced 50%) */}
-          <div className="anime-card bg-gradient-to-b from-slate-50 to-slate-100/60 rounded-2xl border border-slate-200/90 p-5 flex flex-col justify-between gap-4 shadow-xs">
-            <div className="space-y-3.5">
+          {/* Left: Candidate Info (Balanced 50%, 1-page compact) */}
+          <div className="anime-card bg-gradient-to-b from-slate-50 to-slate-100/60 rounded-2xl border border-slate-200/90 p-3.5 sm:p-4 flex flex-col justify-between gap-2.5 shadow-xs">
+            <div className="space-y-2.5">
               {/* Top Profile Header */}
-              <div className="space-y-2.5 pb-3.5 border-b border-slate-200/80">
+              <div className="space-y-1.5 pb-2.5 border-b border-slate-200/80">
                 <div className="flex items-center justify-between gap-2 flex-wrap">
-                  <div className="flex items-center gap-2 flex-wrap">
-                    <span className="inline-flex items-center bg-gradient-to-r from-sky-600 to-blue-700 text-white text-sm font-extrabold px-3 py-1 rounded-lg shadow-xs tracking-wide">
+                  <div className="flex items-center gap-1.5 flex-wrap">
+                    <span className="inline-flex items-center bg-gradient-to-r from-sky-600 to-blue-700 text-white text-xs sm:text-sm font-extrabold px-2.5 py-0.5 rounded-lg shadow-xs tracking-wide">
                       SBD {selectedCandidate.sbd || "---"}
                     </span>
-                    <span className="inline-flex items-center px-2.5 py-1 rounded-lg bg-sky-100 text-sky-800 text-xs font-extrabold">
+                    <span className="inline-flex items-center px-2.5 py-0.5 rounded-lg bg-sky-100 text-sky-800 text-xs font-extrabold">
                       Hạng {selectedCandidate.hang}
                     </span>
                   </div>
 
                   {selectedProgress.failed ? (
-                    <span className="shrink-0 inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-bold bg-red-100 text-red-800 border border-red-200">
+                    <span className="shrink-0 inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-red-100 text-red-800 border border-red-200">
                       <XCircle className="w-3.5 h-3.5" />
                       KHÔNG ĐẠT
                     </span>
                   ) : selectedProgress.passed ? (
-                    <span className="shrink-0 inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-bold bg-green-100 text-green-800 border border-green-200">
+                    <span className="shrink-0 inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-green-100 text-green-800 border border-green-200">
                       <CheckCircle2 className="w-3.5 h-3.5" />
                       ĐÃ THI ĐẠT
                     </span>
                   ) : (
-                    <span className="shrink-0 inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-amber-100/90 text-amber-800 border border-amber-200">
+                    <span className="shrink-0 inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-100/90 text-amber-800 border border-amber-200">
                       <span className="w-1.5 h-1.5 rounded-full bg-amber-500" />
                       Đang thi
                     </span>
                   )}
                 </div>
 
-                <h3 className="text-xl sm:text-2xl font-extrabold text-slate-900 leading-snug break-words">
+                <h3 className="text-lg sm:text-xl font-extrabold text-slate-900 leading-snug break-words">
                   {selectedCandidate.name}
                 </h3>
               </div>
 
               {/* 2x2 balanced metadata grid */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                <div className="bg-white rounded-xl border border-slate-200/80 px-3.5 py-2.5 shadow-[0_1px_2px_rgba(0,0,0,0.03)]">
-                  <div className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-400">
-                    <CreditCard className="w-3.5 h-3.5 text-sky-600" />
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                <div className="bg-white rounded-xl border border-slate-200/80 px-3 py-2 shadow-[0_1px_2px_rgba(0,0,0,0.02)]">
+                  <div className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                    <CreditCard className="w-3 h-3 text-sky-600" />
                     Số CCCD
                   </div>
-                  <div className="text-sm font-bold text-slate-900 font-mono mt-1">
+                  <div className="text-sm font-bold text-slate-900 font-mono mt-0.5">
                     {selectedCandidate.cccd}
                   </div>
                 </div>
 
-                <div className="bg-white rounded-xl border border-slate-200/80 px-3.5 py-2.5 shadow-[0_1px_2px_rgba(0,0,0,0.03)]">
-                  <div className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-400">
-                    <Calendar className="w-3.5 h-3.5 text-sky-600" />
+                <div className="bg-white rounded-xl border border-slate-200/80 px-3 py-2 shadow-[0_1px_2px_rgba(0,0,0,0.02)]">
+                  <div className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                    <Calendar className="w-3 h-3 text-sky-600" />
                     Ngày sinh
                   </div>
-                  <div className="text-sm font-bold text-slate-900 mt-1">
+                  <div className="text-sm font-bold text-slate-900 mt-0.5">
                     {selectedCandidate.dob}
                   </div>
                 </div>
 
-                <div className="bg-white rounded-xl border border-slate-200/80 px-3.5 py-2.5 shadow-[0_1px_2px_rgba(0,0,0,0.03)]">
-                  <div className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-400">
-                    <Award className="w-3.5 h-3.5 text-amber-500" />
-                    Hạng GPLX
-                  </div>
-                  <div className="text-sm font-extrabold text-sky-700 mt-1">
-                    {selectedCandidate.hang}
-                  </div>
-                </div>
-
-                <div className="bg-white rounded-xl border border-slate-200/80 px-3.5 py-2.5 shadow-[0_1px_2px_rgba(0,0,0,0.03)]">
-                  <div className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-400">
-                    <ClipboardList className="w-3.5 h-3.5 text-sky-600" />
+                <div className="bg-white rounded-xl border border-slate-200/80 px-3 py-2 shadow-[0_1px_2px_rgba(0,0,0,0.02)]">
+                  <div className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                    <ClipboardList className="w-3 h-3 text-sky-600" />
                     Nội dung SH
                   </div>
-                  <div className="text-sm font-bold text-slate-900 mt-1">
+                  <div className="text-sm font-bold text-slate-900 mt-0.5 truncate" title={selectedCandidate.noiDungSh || "---"}>
                     {selectedCandidate.noiDungSh || "---"}
                   </div>
                 </div>
+
+                <div className="bg-white rounded-xl border border-slate-200/80 px-3 py-2 shadow-[0_1px_2px_rgba(0,0,0,0.02)]">
+                  <div className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                    <Users className="w-3 h-3 text-sky-600" />
+                    Nhóm giáo viên
+                  </div>
+                  <div className="text-xs sm:text-sm font-bold text-sky-800 mt-0.5 leading-snug break-words">
+                    {selectedCandidate.teacherGroup || "---"}
+                  </div>
+                </div>
               </div>
 
-              <div className="bg-white rounded-xl border border-slate-200/80 px-3.5 py-2.5 shadow-[0_1px_2px_rgba(0,0,0,0.03)]">
-                <div className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-400">
-                  <MapPin className="w-3.5 h-3.5 text-sky-600" />
+              <div className="bg-white rounded-xl border border-slate-200/80 px-3 py-2 shadow-[0_1px_2px_rgba(0,0,0,0.02)]">
+                <div className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                  <MapPin className="w-3 h-3 text-sky-600" />
                   Nơi cư trú
                 </div>
-                <div className="text-sm font-medium text-slate-800 mt-1 leading-snug">
+                <div className="text-xs sm:text-sm font-medium text-slate-800 mt-0.5 leading-snug">
                   {selectedCandidate.address || "---"}
                 </div>
               </div>
-
-              {selectedCandidate.teacherGroup && (
-                <div className="bg-white rounded-xl border border-slate-200/80 px-3.5 py-2.5 shadow-[0_1px_2px_rgba(0,0,0,0.03)]">
-                  <div className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-400">
-                    <Users className="w-3.5 h-3.5 text-sky-600" />
-                    Nhóm giáo viên
-                  </div>
-                  <div className="text-sm font-bold text-sky-800 mt-1 leading-snug">
-                    {selectedCandidate.teacherGroup}
-                  </div>
-                </div>
-              )}
             </div>
 
-            {/* Subject progress summary at bottom */}
-            <div className="pt-3 border-t border-slate-200/80 space-y-2">
-              <div className="text-[11px] font-extrabold uppercase tracking-wider text-slate-400">
+            {/* Subject progress summary at bottom (horizontal row) */}
+            <div className="pt-2 border-t border-slate-200/80 space-y-1.5">
+              <div className="text-[10px] font-extrabold uppercase tracking-wider text-slate-400">
                 Tiến độ lệ phí
               </div>
-              <div className="space-y-1.5">
+              <div
+                className={`grid gap-1.5 ${
+                  selectedSubjects.length === 2 ? "grid-cols-2" : "grid-cols-3"
+                }`}
+              >
                 {selectedSubjects.map((mon) => {
                   const ts = selectedProgress[`m${mon}`];
                   const entry = qrData[mon].get(selectedCandidate.cccd);
                   return (
                     <div
                       key={mon}
-                      className="flex justify-between items-center bg-white rounded-xl border border-slate-200/80 px-3.5 py-2 text-sm shadow-[0_1px_2px_rgba(0,0,0,0.02)]"
+                      className="flex flex-col justify-between bg-white rounded-xl border border-slate-200/80 px-2.5 py-1.5 text-xs shadow-[0_1px_2px_rgba(0,0,0,0.02)]"
                     >
-                      <span className="text-slate-700 font-bold">
+                      <span className="text-slate-700 font-bold truncate">
                         {getSubjectLabel(mon)}
                       </span>
                       {ts ? (
-                        <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-green-100 text-green-800">
-                          ✓ Đã quét ({formatTime(ts)})
+                        <span className="mt-1 inline-flex items-center text-[11px] font-bold text-green-700">
+                          ✓ {formatTime(ts)}
                         </span>
                       ) : entry ? (
-                        <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-700 border border-slate-200">
+                        <span className="mt-1 text-[11px] font-semibold text-slate-500">
                           Chưa quét · {entry.amount}đ
                         </span>
                       ) : (
-                        <span className="text-xs text-slate-400">Không có trong file</span>
+                        <span className="mt-1 text-[11px] text-slate-400">Không có QR</span>
                       )}
                     </div>
                   );
@@ -326,7 +318,7 @@ function ScanPageContent() {
           </div>
 
           {/* Right: Stepper + QR (Balanced 50%) */}
-          <div className="anime-card bg-white rounded-2xl border border-slate-200/90 p-5 flex flex-col justify-between text-center shadow-xs">
+          <div className="anime-card bg-white rounded-2xl border border-slate-200/90 p-3.5 sm:p-4 flex flex-col justify-between text-center shadow-xs">
             <div ref={qrPanelRef}>
               {selectedProgress.failed && (
                 <div className="mb-3 p-2.5 rounded-xl bg-red-100 border border-red-400 text-red-800 font-bold text-sm flex items-center justify-center gap-2">
