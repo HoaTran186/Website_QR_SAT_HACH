@@ -3,18 +3,22 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ChevronLeft, ChevronRight, FolderUp } from "lucide-react";
+import { ChevronLeft, ChevronRight, FolderUp, UserCheck, UserX } from "lucide-react";
 import type { SubjectNumber } from "@/types/exam";
 import { formatTime, isMotoClass } from "@/lib/parsers";
 import { EMPTY_PROGRESS, useExam } from "@/context/ExamContext";
+import { useAuth } from "@/context/AuthContext";
 import { animateEntrance } from "@/lib/animations";
 
 export default function DanhSachPage() {
   const router = useRouter();
-  const { candidates, allClasses, qrData, progress, stats } = useExam();
+  const { isAdmin } = useAuth();
+  const { candidates, allClasses, qrData, progress, stats, toggleAbsent } = useExam();
 
   const [filterText, setFilterText] = useState<string>("");
-  const [filterStatus, setFilterStatus] = useState<"all" | "passed" | "failed" | "pending">("all");
+  const [filterStatus, setFilterStatus] = useState<
+    "all" | "passed" | "failed" | "absent" | "pending"
+  >("all");
   const [filterClass, setFilterClass] = useState<string>("all");
   const [currentPage, setCurrentPage] = useState<number>(1);
   const [pageSize, setPageSize] = useState<number>(50);
@@ -34,9 +38,10 @@ export default function DanhSachPage() {
     const q = filterText.trim().toLowerCase();
     return candidates.filter((c) => {
       const p = progress[c.cccd] || EMPTY_PROGRESS;
-      if (filterStatus === "passed" && (!p.passed || p.failed)) return false;
-      if (filterStatus === "failed" && !p.failed) return false;
-      if (filterStatus === "pending" && (p.passed || p.failed)) return false;
+      if (filterStatus === "passed" && (!p.passed || p.failed || p.absent)) return false;
+      if (filterStatus === "failed" && (!p.failed || p.absent)) return false;
+      if (filterStatus === "absent" && !p.absent) return false;
+      if (filterStatus === "pending" && (p.passed || p.failed || p.absent)) return false;
       if (filterClass !== "all" && c.hang !== filterClass) return false;
       if (q) {
         const match =
@@ -99,26 +104,30 @@ export default function DanhSachPage() {
   return (
     <div className="space-y-5">
       {/* Stats */}
-      <section ref={kpiRef} className="grid grid-cols-2 lg:grid-cols-5 gap-3.5">
-        <div className="anime-kpi bg-white rounded-2xl border border-slate-200 border-l-4 border-l-sky-600 shadow-xs p-4">
+      <section ref={kpiRef} className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
+        <div className="anime-kpi bg-white rounded-2xl border border-slate-200 border-l-4 border-l-sky-600 shadow-xs p-3.5">
           <div className="text-xs font-bold uppercase text-slate-500">Tổng thí sinh</div>
-          <div className="text-3xl font-extrabold text-slate-900 mt-1">{stats.total}</div>
+          <div className="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-1">{stats.total}</div>
         </div>
-        <div className="anime-kpi bg-white rounded-2xl border border-slate-200 border-l-4 border-l-blue-500 shadow-xs p-4">
+        <div className="anime-kpi bg-white rounded-2xl border border-slate-200 border-l-4 border-l-blue-500 shadow-xs p-3.5">
           <div className="text-xs font-bold uppercase text-slate-500">Hình</div>
-          <div className="text-3xl font-extrabold text-blue-600 mt-1">{stats.m2}</div>
+          <div className="text-2xl sm:text-3xl font-extrabold text-blue-600 mt-1">{stats.m2}</div>
         </div>
-        <div className="anime-kpi bg-white rounded-2xl border border-slate-200 border-l-4 border-l-violet-500 shadow-xs p-4">
+        <div className="anime-kpi bg-white rounded-2xl border border-slate-200 border-l-4 border-l-violet-500 shadow-xs p-3.5">
           <div className="text-xs font-bold uppercase text-slate-500">Đường trường</div>
-          <div className="text-3xl font-extrabold text-violet-600 mt-1">{stats.m3}</div>
+          <div className="text-2xl sm:text-3xl font-extrabold text-violet-600 mt-1">{stats.m3}</div>
         </div>
-        <div className="anime-kpi bg-white rounded-2xl border border-slate-200 border-l-4 border-l-green-600 shadow-xs p-4">
+        <div className="anime-kpi bg-white rounded-2xl border border-slate-200 border-l-4 border-l-green-600 shadow-xs p-3.5">
           <div className="text-xs font-bold uppercase text-green-700">Đã thi đạt</div>
-          <div className="text-3xl font-extrabold text-green-700 mt-1">{stats.passed}</div>
+          <div className="text-2xl sm:text-3xl font-extrabold text-green-700 mt-1">{stats.passed}</div>
         </div>
-        <div className="anime-kpi bg-white rounded-2xl border border-slate-200 border-l-4 border-l-red-500 shadow-xs p-4">
+        <div className="anime-kpi bg-white rounded-2xl border border-slate-200 border-l-4 border-l-red-500 shadow-xs p-3.5">
           <div className="text-xs font-bold uppercase text-red-600">Thi trượt</div>
-          <div className="text-3xl font-extrabold text-red-700 mt-1">{stats.failed}</div>
+          <div className="text-2xl sm:text-3xl font-extrabold text-red-700 mt-1">{stats.failed}</div>
+        </div>
+        <div className="anime-kpi bg-white rounded-2xl border border-slate-200 border-l-4 border-l-amber-500 shadow-xs p-3.5">
+          <div className="text-xs font-bold uppercase text-amber-700">Vắng thi</div>
+          <div className="text-2xl sm:text-3xl font-extrabold text-amber-600 mt-1">{stats.absent}</div>
         </div>
       </section>
 
@@ -148,13 +157,16 @@ export default function DanhSachPage() {
             <select
               value={filterStatus}
               onChange={(e) =>
-                setFilterStatus(e.target.value as "all" | "passed" | "failed" | "pending")
+                setFilterStatus(
+                  e.target.value as "all" | "passed" | "failed" | "absent" | "pending"
+                )
               }
               className="px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white"
             >
               <option value="all">Tất cả trạng thái</option>
-              <option value="passed">Đã thi đạt (xong Môn 4)</option>
+              <option value="passed">Đã thi đạt</option>
               <option value="failed">Thi trượt (Không đạt)</option>
+              <option value="absent">Vắng thi</option>
               <option value="pending">Đang thi</option>
             </select>
             <select
@@ -194,19 +206,41 @@ export default function DanhSachPage() {
                       </span>
                       <span className="text-xs font-bold text-sky-700">Hạng {c.hang}</span>
                     </div>
-                    {p.failed ? (
-                      <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-red-100 text-red-800">
-                        KHÔNG ĐẠT
-                      </span>
-                    ) : p.passed ? (
-                      <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-green-100 text-green-800">
-                        ĐÃ THI ĐẠT
-                      </span>
-                    ) : (
-                      <span className="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-slate-200 text-slate-700">
-                        Đang thi
-                      </span>
-                    )}
+                    <div className="flex items-center gap-1.5">
+                      {p.absent ? (
+                        <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800">
+                          VẮNG THI
+                        </span>
+                      ) : p.failed ? (
+                        <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-red-100 text-red-800">
+                          KHÔNG ĐẠT
+                        </span>
+                      ) : p.passed ? (
+                        <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-green-100 text-green-800">
+                          ĐÃ THI ĐẠT
+                        </span>
+                      ) : (
+                        <span className="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-slate-200 text-slate-700">
+                          Đang thi
+                        </span>
+                      )}
+                      {isAdmin && (
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            toggleAbsent(c.cccd, !p.absent);
+                          }}
+                          className={`px-2 py-0.5 rounded-md text-[11px] font-bold inline-flex items-center gap-1 border cursor-pointer ${
+                            p.absent
+                              ? "bg-white border-slate-300 text-slate-700"
+                              : "bg-amber-50 border-amber-300 text-amber-800"
+                          }`}
+                        >
+                          {p.absent ? "Hủy vắng" : "Báo vắng"}
+                        </button>
+                      )}
+                    </div>
                   </div>
                   <div className="font-bold text-slate-900 text-sm">{c.name}</div>
                   <div className="text-xs text-slate-500 flex flex-wrap gap-x-3 gap-y-0.5">
@@ -243,28 +277,25 @@ export default function DanhSachPage() {
           )}
         </div>
 
-        {/* Desktop Table View (>= md) */}
-        <div className="hidden md:block overflow-x-auto max-h-[600px] overflow-y-auto border border-slate-200 rounded-xl">
-          <table className="w-full text-sm text-left border-collapse">
-            <thead className="sticky top-0 bg-slate-50 border-b-2 border-slate-200 text-slate-700 font-bold">
+        {/* Desktop Table View (>= md) — fits 100% width with no horizontal scroll */}
+        <div className="hidden md:block max-h-[600px] overflow-y-auto border border-slate-200 rounded-xl">
+          <table className="w-full text-xs text-left border-collapse table-auto">
+            <thead className="sticky top-0 z-10 bg-slate-50 border-b-2 border-slate-200 text-slate-700 font-bold">
               <tr>
-                <th className="py-2.5 px-3 whitespace-nowrap">SBD</th>
-                <th className="py-2.5 px-3 whitespace-nowrap">Họ và tên</th>
-                <th className="py-2.5 px-3 whitespace-nowrap">Ngày sinh</th>
-                <th className="py-2.5 px-3 whitespace-nowrap">Số CCCD</th>
-                <th className="py-2.5 px-3 whitespace-nowrap">Hạng</th>
-                <th className="py-2.5 px-3 whitespace-nowrap">Nội dung SH</th>
-                <th className="py-2.5 px-3 whitespace-nowrap">Nhóm GV</th>
-                <th className="py-2.5 px-3 whitespace-nowrap">Hình</th>
-                <th className="py-2.5 px-3 whitespace-nowrap">Đường trường</th>
-                <th className="py-2.5 px-3 whitespace-nowrap">Phí cấp GPLX</th>
-                <th className="py-2.5 px-3 whitespace-nowrap">Kết quả</th>
+                <th className="py-2.5 px-2.5 whitespace-nowrap">SBD</th>
+                <th className="py-2.5 px-2.5">Thí sinh (CCCD · NS)</th>
+                <th className="py-2.5 px-2.5">Hạng / Nội dung</th>
+                <th className="py-2.5 px-2.5">Nhóm GV</th>
+                <th className="py-2.5 px-2 text-center whitespace-nowrap">Hình</th>
+                <th className="py-2.5 px-2 text-center whitespace-nowrap">Đường trường</th>
+                <th className="py-2.5 px-2 text-center whitespace-nowrap">Phí GPLX</th>
+                <th className="py-2.5 px-2.5 whitespace-nowrap">Kết quả</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-200">
               {filteredCandidates.length === 0 ? (
                 <tr>
-                  <td colSpan={11} className="py-8 text-center text-slate-400">
+                  <td colSpan={8} className="py-8 text-center text-slate-400">
                     Không tìm thấy thí sinh phù hợp.
                   </td>
                 </tr>
@@ -275,39 +306,42 @@ export default function DanhSachPage() {
                     <tr
                       key={c.cccd + c.sbd}
                       onClick={() => router.push(`/?sbd=${encodeURIComponent(c.sbd)}`)}
-                      className="hover:bg-blue-50/80 cursor-pointer transition"
+                      className="hover:bg-sky-50/70 cursor-pointer transition"
                     >
-                      <td className="py-2.5 px-3 font-extrabold text-slate-900 whitespace-nowrap">
+                      <td className="py-2 px-2.5 font-extrabold text-sm text-slate-900 whitespace-nowrap">
                         {c.sbd}
                       </td>
-                      <td className="py-2.5 px-3 font-semibold text-slate-900 whitespace-nowrap">
-                        {c.name}
+                      <td className="py-2 px-2.5">
+                        <div className="font-bold text-slate-900 text-[13px] leading-tight">
+                          {c.name}
+                        </div>
+                        <div className="text-[11px] text-slate-500 font-mono mt-0.5">
+                          {c.cccd} · {c.dob}
+                        </div>
                       </td>
-                      <td className="py-2.5 px-3 text-slate-600 whitespace-nowrap">{c.dob}</td>
-                      <td className="py-2.5 px-3 font-mono text-xs text-slate-700 whitespace-nowrap">
-                        {c.cccd}
+                      <td className="py-2 px-2.5">
+                        <span className="inline-block font-extrabold text-sky-700 bg-sky-50 border border-sky-200/80 px-1.5 py-0.5 rounded text-[11px]">
+                          {c.hang}
+                        </span>
+                        <div className="text-[11px] text-slate-600 mt-0.5 leading-tight">
+                          {c.noiDungSh || "---"}
+                        </div>
                       </td>
-                      <td className="py-2.5 px-3 font-bold text-blue-700 whitespace-nowrap">
-                        {c.hang}
-                      </td>
-                      <td className="py-2.5 px-3 font-semibold text-slate-700 whitespace-nowrap">
-                        {c.noiDungSh || "---"}
-                      </td>
-                      <td className="py-2.5 px-3 font-medium text-sky-800 whitespace-nowrap">
+                      <td className="py-2 px-2.5 font-medium text-sky-800 max-w-[180px] leading-snug">
                         {c.teacherGroup || "---"}
                       </td>
                       {([2, 3, 4] as SubjectNumber[]).map((m) => {
                         if (m === 3 && isMotoClass(c.hang)) {
                           return (
-                            <td key={m} className="py-2.5 px-3 whitespace-nowrap">
-                              <span className="text-xs text-slate-400 italic">Không thi</span>
+                            <td key={m} className="py-2 px-2 text-center whitespace-nowrap">
+                              <span className="text-[11px] text-slate-400 italic">Không thi</span>
                             </td>
                           );
                         }
                         const ts = p[`m${m}`];
                         const hasQr = qrData[m].has(c.cccd);
                         return (
-                          <td key={m} className="py-2.5 px-3 whitespace-nowrap">
+                          <td key={m} className="py-2 px-2 text-center whitespace-nowrap">
                             {ts ? (
                               <span className="px-2 py-0.5 rounded-full text-xs font-bold bg-green-100 text-green-800">
                                 ✓ {formatTime(ts)}
@@ -323,19 +357,52 @@ export default function DanhSachPage() {
                         );
                       })}
                       <td className="py-2.5 px-3 whitespace-nowrap">
-                        {p.failed ? (
-                          <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-red-100 text-red-800">
-                            KHÔNG ĐẠT ({p.failedReason || "Trượt"})
-                          </span>
-                        ) : p.passed ? (
-                          <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-green-100 text-green-800">
-                            ĐÃ THI ĐẠT
-                          </span>
-                        ) : (
-                          <span className="px-2.5 py-0.5 rounded-full text-xs font-medium bg-slate-100 text-slate-600">
-                            Đang thi
-                          </span>
-                        )}
+                        <div className="flex items-center gap-2">
+                          {p.absent ? (
+                            <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-100 text-amber-800 border border-amber-200">
+                              VẮNG THI
+                            </span>
+                          ) : p.failed ? (
+                            <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-red-100 text-red-800">
+                              KHÔNG ĐẠT ({p.failedReason || "Trượt"})
+                            </span>
+                          ) : p.passed ? (
+                            <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-green-100 text-green-800">
+                              ĐÃ THI ĐẠT
+                            </span>
+                          ) : (
+                            <span className="px-2.5 py-0.5 rounded-full text-xs font-medium bg-slate-100 text-slate-600">
+                              Đang thi
+                            </span>
+                          )}
+                          {isAdmin && (
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                toggleAbsent(c.cccd, !p.absent);
+                              }}
+                              title={p.absent ? "Hủy trạng thái vắng thi" : "Đánh dấu học viên vắng thi"}
+                              className={`px-2 py-0.5 rounded-lg text-[11px] font-bold inline-flex items-center gap-1 border transition cursor-pointer ${
+                                p.absent
+                                  ? "bg-white hover:bg-slate-50 border-slate-300 text-slate-700"
+                                  : "bg-amber-50 hover:bg-amber-100 border-amber-300 text-amber-800"
+                              }`}
+                            >
+                              {p.absent ? (
+                                <>
+                                  <UserCheck className="w-3 h-3" />
+                                  Hủy vắng
+                                </>
+                              ) : (
+                                <>
+                                  <UserX className="w-3 h-3" />
+                                  Vắng
+                                </>
+                              )}
+                            </button>
+                          )}
+                        </div>
                       </td>
                     </tr>
                   );

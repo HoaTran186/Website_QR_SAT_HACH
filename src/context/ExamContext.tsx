@@ -78,7 +78,7 @@ interface ExamContextValue {
   excelLoading: boolean;
   cloudSyncing: boolean;
   isCloudEnabled: boolean;
-  stats: { total: number; m2: number; m3: number; passed: number; failed: number };
+  stats: { total: number; m2: number; m3: number; passed: number; failed: number; absent: number };
   showToast: (msg: string, type?: "info" | "success" | "error") => void;
   findCandidate: (query: string) => Candidate | null;
   ensureCandidateQrLoaded: (cccd: string) => Promise<void>;
@@ -90,6 +90,7 @@ interface ExamContextValue {
   undoScan: (cccd: string, mon: SubjectNumber) => void;
   markFailed: (cccd: string, mon: SubjectNumber) => void;
   undoFailed: (cccd: string) => void;
+  toggleAbsent: (cccd: string, isAbsent: boolean) => void;
   handleExportExcel: () => void;
   handleResetProgress: () => void;
   handleDeleteExam: (targetId?: string) => Promise<void>;
@@ -152,16 +153,18 @@ export function ExamProvider({ children }: { children: React.ReactNode }) {
     let m2 = 0,
       m3 = 0,
       passed = 0,
-      failed = 0;
+      failed = 0,
+      absent = 0;
     candidates.forEach((c) => {
       const p = progress[c.cccd];
       if (!p) return;
       if (p.m2) m2++;
       if (p.m3) m3++;
-      if (p.failed) failed++;
+      if (p.absent) absent++;
+      else if (p.failed) failed++;
       else if (p.passed || p.m4) passed++;
     });
-    return { total: candidates.length, m2, m3, passed, failed };
+    return { total: candidates.length, m2, m3, passed, failed, absent };
   }, [candidates, progress]);
 
   const saveProgress = useCallback(
@@ -694,6 +697,24 @@ export function ExamProvider({ children }: { children: React.ReactNode }) {
     [examId, progress, saveProgress, showToast]
   );
 
+  const toggleAbsent = useCallback(
+    (cccd: string, isAbsent: boolean) => {
+      const current = progress[cccd] || { ...EMPTY_PROGRESS };
+      const updated: CandidateProgress = {
+        ...current,
+        absent: isAbsent,
+        absentAt: isAbsent ? Date.now() : null,
+      };
+      saveProgress({ ...progress, [cccd]: updated });
+      cloudUpdateProgress(examId, cccd, updated);
+      showToast(
+        isAbsent ? "Đã đánh dấu học viên VẮNG THI!" : "Đã hủy trạng thái vắng thi!",
+        isAbsent ? "info" : "success"
+      );
+    },
+    [examId, progress, saveProgress, showToast]
+  );
+
   const handleExportExcel = useCallback(() => {
     const rows = candidates.map((c, idx) => {
       const p = progress[c.cccd] || EMPTY_PROGRESS;
@@ -713,7 +734,9 @@ export function ExamProvider({ children }: { children: React.ReactNode }) {
           ? `Đã quét (${formatTime(p.m3)})`
           : "Chưa quét",
         "Phí cấp GPLX": p.m4 ? `Đã quét (${formatTime(p.m4)})` : "Chưa quét",
-        "Kết quả": p.failed
+        "Kết quả": p.absent
+          ? "VẮNG THI"
+          : p.failed
           ? `KHÔNG ĐẠT (${p.failedReason || "Thi trượt"})`
           : p.passed
           ? "ĐÃ THI ĐẠT"
@@ -807,6 +830,7 @@ export function ExamProvider({ children }: { children: React.ReactNode }) {
         undoScan,
         markFailed,
         undoFailed,
+        toggleAbsent,
         handleExportExcel,
         handleResetProgress,
         handleDeleteExam,

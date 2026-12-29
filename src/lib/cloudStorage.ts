@@ -103,7 +103,7 @@ export async function cloudLoadExam(
       noiDungSh: String(r.noi_dung_sh || ""),
       teacherGroup: String(r.teacher_group || ""),
     });
-    if (r.m2_at || r.m3_at || r.m4_at || r.passed || r.failed) {
+    if (r.m2_at || r.m3_at || r.m4_at || r.passed || r.failed || r.absent) {
       progress[cccd] = {
         m2: r.m2_at ? Number(r.m2_at) : null,
         m3: r.m3_at ? Number(r.m3_at) : null,
@@ -112,6 +112,8 @@ export async function cloudLoadExam(
         failed: Boolean(r.failed),
         failedAt: r.failed_at ? Number(r.failed_at) : null,
         failedReason: String(r.failed_reason || ""),
+        absent: Boolean(r.absent),
+        absentAt: r.absent_at ? Number(r.absent_at) : null,
       };
     }
   }
@@ -238,7 +240,7 @@ export async function cloudFetchProgressOnly(
   while (true) {
     const { data, error } = await supabase
       .from("qr_sh_candidates")
-      .select("cccd, m2_at, m3_at, m4_at, passed, failed, failed_at, failed_reason")
+      .select("cccd, m2_at, m3_at, m4_at, passed, failed, failed_at, failed_reason, absent, absent_at")
       .eq("exam_id", examId)
       .range(from, from + pageSize - 1);
     if (error) {
@@ -247,7 +249,7 @@ export async function cloudFetchProgressOnly(
     }
     if (!data || data.length === 0) break;
     for (const r of data) {
-      if (r.m2_at || r.m3_at || r.m4_at || r.passed || r.failed) {
+      if (r.m2_at || r.m3_at || r.m4_at || r.passed || r.failed || r.absent) {
         progress[String(r.cccd)] = {
           m2: r.m2_at ? Number(r.m2_at) : null,
           m3: r.m3_at ? Number(r.m3_at) : null,
@@ -256,6 +258,8 @@ export async function cloudFetchProgressOnly(
           failed: Boolean(r.failed),
           failedAt: r.failed_at ? Number(r.failed_at) : null,
           failedReason: String(r.failed_reason || ""),
+          absent: Boolean(r.absent),
+          absentAt: r.absent_at ? Number(r.absent_at) : null,
         };
       }
     }
@@ -359,6 +363,8 @@ export async function cloudUpdateProgress(
       failed: Boolean(p.failed),
       failed_at: p.failedAt || null,
       failed_reason: p.failedReason || "",
+      absent: Boolean(p.absent),
+      absent_at: p.absentAt || null,
     })
     .eq("exam_id", examId)
     .eq("cccd", cccd);
@@ -378,6 +384,8 @@ export async function cloudResetExamProgress(examId: string): Promise<void> {
       failed: false,
       failed_at: null,
       failed_reason: "",
+      absent: false,
+      absent_at: null,
     })
     .eq("exam_id", examId);
   if (error) console.warn("cloudResetExamProgress error:", error);

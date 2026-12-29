@@ -30,6 +30,8 @@ export interface CandidateProgress {
   failed?: boolean;
   failedAt?: number | null;
   failedReason?: string;
+  absent?: boolean;
+  absentAt?: number | null;
 }
 
 export interface ParsedXmlResult {

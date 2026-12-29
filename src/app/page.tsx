@@ -217,7 +217,11 @@ function ScanPageContent() {
                     </span>
                   </div>
 
-                  {selectedProgress.failed ? (
+                  {selectedProgress.absent ? (
+                    <span className="shrink-0 inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-100 text-amber-900 border border-amber-300">
+                      VẮNG THI
+                    </span>
+                  ) : selectedProgress.failed ? (
                     <span className="shrink-0 inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-red-100 text-red-800 border border-red-200">
                       <XCircle className="w-3.5 h-3.5" />
                       KHÔNG ĐẠT
@@ -536,13 +540,13 @@ function ScanPageContent() {
           </p>
           <div className="flex flex-wrap justify-center gap-2 text-xs font-semibold text-slate-500">
             <span className="px-3 py-1 rounded-full bg-sky-50 text-sky-800 border border-sky-200">
-              1. Nhập SBD / Quét Camera
+              1. Nhập SBD
             </span>
             <span className="px-3 py-1 rounded-full bg-amber-50 text-amber-800 border border-amber-200">
-              2. Quét QR tuần tự Môn 2 → 4
+              2. Quét QR tuần tự từng môn thi
             </span>
             <span className="px-3 py-1 rounded-full bg-green-50 text-green-800 border border-green-200">
-              3. Xong Môn 4 → ĐÃ THI ĐẠT
+              3. Xác nhận quét mã GPLX → ĐÃ THI ĐẠT
             </span>
           </div>
         </div>
