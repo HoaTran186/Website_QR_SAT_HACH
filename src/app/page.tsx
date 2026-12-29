@@ -1,6 +1,6 @@
 "use client";
 
-import React, { Suspense, useCallback, useEffect, useState } from "react";
+import React, { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import {
@@ -22,6 +22,7 @@ import { formatTime, getSubjectLabel, getSubjectsForClass } from "@/lib/parsers"
 import { EMPTY_PROGRESS, useExam } from "@/context/ExamContext";
 import { useAuth } from "@/context/AuthContext";
 import { AdminDashboard } from "@/components/AdminDashboard";
+import { animateEntrance, animatePop, animateShake } from "@/lib/animations";
 
 function ScanPageContent() {
   const searchParams = useSearchParams();
@@ -44,10 +45,33 @@ function ScanPageContent() {
   const [selectedCccd, setSelectedCccd] = useState<string | null>(null);
   const [activeMon, setActiveMon] = useState<SubjectNumber>(2);
 
+  const searchBoxRef = useRef<HTMLDivElement>(null);
+  const cardsContainerRef = useRef<HTMLDivElement>(null);
+  const qrPanelRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (selectedCccd && cardsContainerRef.current) {
+      animateEntrance(cardsContainerRef.current.querySelectorAll(".anime-card"), {
+        delayStep: 75,
+        duration: 460,
+        y: 14,
+      });
+    }
+  }, [selectedCccd]);
+
+  useEffect(() => {
+    if (selectedCccd && qrPanelRef.current) {
+      animatePop(qrPanelRef.current, { duration: 320, fromScale: 0.96 });
+    }
+  }, [activeMon, selectedCccd]);
+
   const selectCandidate = useCallback(
     (cand: Candidate | null, silent = false) => {
       if (!cand) {
-        if (!silent) showToast("Không tìm thấy thí sinh với Số báo danh / CCCD này!", "error");
+        if (!silent) {
+          showToast("Không tìm thấy thí sinh với Số báo danh / CCCD này!", "error");
+          animateShake(searchBoxRef.current);
+        }
         return;
       }
       setSelectedCccd(cand.cccd);
@@ -134,7 +158,7 @@ function ScanPageContent() {
 
   return (
     <section className="bg-white rounded-2xl border border-slate-200/90 shadow-sm p-4 sm:p-5">
-      <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
+      <div ref={searchBoxRef} className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
         <div className="flex-1 relative">
           <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
           <input
@@ -157,9 +181,12 @@ function ScanPageContent() {
       </div>
 
       {selectedCandidate ? (
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 mt-4 items-stretch">
+        <div
+          ref={cardsContainerRef}
+          className="grid grid-cols-1 lg:grid-cols-2 gap-4 mt-4 items-stretch"
+        >
           {/* Left: Candidate Info (Balanced 50%) */}
-          <div className="bg-gradient-to-b from-slate-50 to-slate-100/60 rounded-2xl border border-slate-200/90 p-5 flex flex-col justify-between gap-4 shadow-xs">
+          <div className="anime-card bg-gradient-to-b from-slate-50 to-slate-100/60 rounded-2xl border border-slate-200/90 p-5 flex flex-col justify-between gap-4 shadow-xs">
             <div className="space-y-3.5">
               {/* Top Profile Header */}
               <div className="space-y-2.5 pb-3.5 border-b border-slate-200/80">
@@ -286,8 +313,8 @@ function ScanPageContent() {
           </div>
 
           {/* Right: Stepper + QR (Balanced 50%) */}
-          <div className="bg-white rounded-xl border-2 border-slate-200 p-5 flex flex-col justify-between text-center">
-            <div>
+          <div className="anime-card bg-white rounded-2xl border border-slate-200/90 p-5 flex flex-col justify-between text-center shadow-xs">
+            <div ref={qrPanelRef}>
               {selectedProgress.failed && (
                 <div className="mb-3 p-2.5 rounded-xl bg-red-100 border border-red-400 text-red-800 font-bold text-sm flex items-center justify-center gap-2">
                   <XCircle className="w-4 h-4" />

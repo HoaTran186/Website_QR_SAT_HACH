@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useMemo } from "react";
+import React, { useEffect, useMemo, useRef } from "react";
 import Link from "next/link";
 import {
   BarChart3,
@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import { EMPTY_PROGRESS, useExam } from "@/context/ExamContext";
 import { isMotoClass } from "@/lib/parsers";
+import { animateEntrance } from "@/lib/animations";
 
 export function AdminDashboard() {
   const {
@@ -27,6 +28,18 @@ export function AdminDashboard() {
     handleExportExcel,
     handleSelectExam,
   } = useExam();
+
+  const dashRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (candidates.length > 0 && dashRef.current) {
+      animateEntrance(dashRef.current.querySelectorAll(".anime-dash"), {
+        delayStep: 55,
+        duration: 520,
+        y: 16,
+      });
+    }
+  }, [examId, candidates.length]);
 
   const passRate =
     stats.total > 0 ? Math.round((stats.passed / stats.total) * 100) : 0;
@@ -115,9 +128,9 @@ export function AdminDashboard() {
   const failDash = (failRate / 100) * circ;
 
   return (
-    <div className="space-y-5">
+    <div ref={dashRef} className="space-y-5">
       {/* Top Banner + Quick Actions */}
-      <section className="bg-white rounded-2xl border border-slate-200 shadow-xs p-5 flex flex-wrap items-center justify-between gap-4">
+      <section className="anime-dash bg-white rounded-2xl border border-slate-200 shadow-xs p-5 flex flex-wrap items-center justify-between gap-4">
         <div>
           <div className="text-xs font-bold uppercase tracking-wider text-sky-700">
             Dashboard Quản trị Kỳ Sát Hạch
@@ -161,7 +174,7 @@ export function AdminDashboard() {
 
       {/* 5 KPI Cards */}
       <section className="grid grid-cols-2 lg:grid-cols-5 gap-3.5">
-        <div className="bg-white rounded-2xl border border-slate-200 border-l-4 border-l-sky-600 shadow-xs p-4">
+        <div className="anime-dash bg-white rounded-2xl border border-slate-200 border-l-4 border-l-sky-600 shadow-xs p-4">
           <div className="flex items-center justify-between text-xs font-bold uppercase text-slate-500">
             <span>Tổng thí sinh</span>
             <Users className="w-4 h-4 text-sky-600" />

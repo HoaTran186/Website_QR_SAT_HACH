@@ -1,12 +1,13 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { FolderUp } from "lucide-react";
 import type { SubjectNumber } from "@/types/exam";
 import { formatTime, isMotoClass } from "@/lib/parsers";
 import { EMPTY_PROGRESS, useExam } from "@/context/ExamContext";
+import { animateEntrance } from "@/lib/animations";
 
 export default function DanhSachPage() {
   const router = useRouter();
@@ -16,6 +17,17 @@ export default function DanhSachPage() {
   const [filterStatus, setFilterStatus] = useState<"all" | "passed" | "failed" | "pending">("all");
   const [filterClass, setFilterClass] = useState<string>("all");
   const [visibleCount, setVisibleCount] = useState<number>(50);
+  const kpiRef = useRef<HTMLElement>(null);
+
+  useEffect(() => {
+    if (candidates.length > 0 && kpiRef.current) {
+      animateEntrance(kpiRef.current.querySelectorAll(".anime-kpi"), {
+        delayStep: 50,
+        duration: 480,
+        y: 14,
+      });
+    }
+  }, [candidates.length]);
 
   const filteredCandidates = useMemo(() => {
     const q = filterText.trim().toLowerCase();
@@ -61,24 +73,24 @@ export default function DanhSachPage() {
   return (
     <div className="space-y-5">
       {/* Stats */}
-      <section className="grid grid-cols-2 lg:grid-cols-5 gap-3.5">
-        <div className="bg-white rounded-2xl border border-slate-200 border-l-4 border-l-sky-600 shadow-xs p-4">
+      <section ref={kpiRef} className="grid grid-cols-2 lg:grid-cols-5 gap-3.5">
+        <div className="anime-kpi bg-white rounded-2xl border border-slate-200 border-l-4 border-l-sky-600 shadow-xs p-4">
           <div className="text-xs font-bold uppercase text-slate-500">Tổng thí sinh</div>
           <div className="text-3xl font-extrabold text-slate-900 mt-1">{stats.total}</div>
         </div>
-        <div className="bg-white rounded-2xl border border-slate-200 border-l-4 border-l-blue-500 shadow-xs p-4">
+        <div className="anime-kpi bg-white rounded-2xl border border-slate-200 border-l-4 border-l-blue-500 shadow-xs p-4">
           <div className="text-xs font-bold uppercase text-slate-500">Hình</div>
           <div className="text-3xl font-extrabold text-blue-600 mt-1">{stats.m2}</div>
         </div>
-        <div className="bg-white rounded-2xl border border-slate-200 border-l-4 border-l-violet-500 shadow-xs p-4">
+        <div className="anime-kpi bg-white rounded-2xl border border-slate-200 border-l-4 border-l-violet-500 shadow-xs p-4">
           <div className="text-xs font-bold uppercase text-slate-500">Đường trường</div>
           <div className="text-3xl font-extrabold text-violet-600 mt-1">{stats.m3}</div>
         </div>
-        <div className="bg-white rounded-2xl border border-slate-200 border-l-4 border-l-green-600 shadow-xs p-4">
+        <div className="anime-kpi bg-white rounded-2xl border border-slate-200 border-l-4 border-l-green-600 shadow-xs p-4">
           <div className="text-xs font-bold uppercase text-green-700">Đã thi đạt</div>
           <div className="text-3xl font-extrabold text-green-700 mt-1">{stats.passed}</div>
         </div>
-        <div className="bg-white rounded-2xl border border-slate-200 border-l-4 border-l-red-500 shadow-xs p-4">
+        <div className="anime-kpi bg-white rounded-2xl border border-slate-200 border-l-4 border-l-red-500 shadow-xs p-4">
           <div className="text-xs font-bold uppercase text-red-600">Thi trượt</div>
           <div className="text-3xl font-extrabold text-red-700 mt-1">{stats.failed}</div>
         </div>

@@ -1,7 +1,8 @@
 "use client";
 
-import React, { createContext, useCallback, useContext, useEffect, useState } from "react";
+import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
 import { Loader2, Lock, User, X } from "lucide-react";
+import { animatePop, animateShake } from "@/lib/animations";
 
 type Role = "admin" | "user" | null;
 
@@ -28,9 +29,16 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [password, setPassword] = useState<string>("");
   const [error, setError] = useState<string>("");
   const [loading, setLoading] = useState<boolean>(false);
+  const loginCardRef = useRef<HTMLDivElement>(null);
 
   const authenticated = role !== null;
   const isAdmin = role === "admin";
+
+  useEffect(() => {
+    if (authChecked && !authenticated && loginCardRef.current) {
+      animatePop(loginCardRef.current, { duration: 540, fromScale: 0.94 });
+    }
+  }, [authChecked, authenticated]);
 
   useEffect(() => {
     let active = true;
@@ -102,9 +110,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         setPassword("");
       } else {
         setError(data.error || "Tên đăng nhập hoặc mật khẩu không đúng");
+        animateShake(loginCardRef.current);
       }
     } catch {
       setError("Không thể kết nối máy chủ xác thực");
+      animateShake(loginCardRef.current);
     } finally {
       setLoading(false);
     }
@@ -130,7 +140,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         <div className="absolute inset-0 bg-gradient-to-br from-sky-950/75 via-sky-900/60 to-slate-900/70 backdrop-blur-[2px]" />
 
         {/* Centered Frosted Glass Login Card */}
-        <div className="relative z-10 bg-white/92 backdrop-blur-xl rounded-3xl shadow-[0_20px_60px_rgba(2,132,199,0.28)] border border-white/80 w-full max-w-md p-6 sm:p-8">
+        <div
+          ref={loginCardRef}
+          className="relative z-10 bg-white/92 backdrop-blur-xl rounded-3xl shadow-[0_20px_60px_rgba(2,132,199,0.28)] border border-white/80 w-full max-w-md p-6 sm:p-8"
+        >
           <div className="flex flex-col items-center text-center mb-6">
             <div className="w-20 h-20 rounded-full bg-white p-1.5 shadow-lg ring-4 ring-sky-100 mb-3 flex items-center justify-center">
               {/* eslint-disable-next-line @next/next/no-img-element */}
