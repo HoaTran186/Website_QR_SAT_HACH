@@ -20,9 +20,19 @@ export default function DanhSachPage() {
     "all" | "passed" | "failed" | "absent" | "pending"
   >("all");
   const [filterClass, setFilterClass] = useState<string>("all");
+  const [filterTeacherGroup, setFilterTeacherGroup] = useState<string>("all");
   const [currentPage, setCurrentPage] = useState<number>(1);
   const [pageSize, setPageSize] = useState<number>(50);
   const kpiRef = useRef<HTMLElement>(null);
+
+  const allTeacherGroups = useMemo(() => {
+    const s = new Set<string>();
+    candidates.forEach((c) => {
+      const g = (c.teacherGroup || "").trim();
+      if (g) s.add(g);
+    });
+    return Array.from(s).sort((a, b) => a.localeCompare(b, "vi"));
+  }, [candidates]);
 
   useEffect(() => {
     if (candidates.length > 0 && kpiRef.current) {
@@ -43,6 +53,9 @@ export default function DanhSachPage() {
       if (filterStatus === "absent" && !p.absent) return false;
       if (filterStatus === "pending" && (p.passed || p.failed || p.absent)) return false;
       if (filterClass !== "all" && c.hang !== filterClass) return false;
+      if (filterTeacherGroup !== "all" && (c.teacherGroup || "").trim() !== filterTeacherGroup) {
+        return false;
+      }
       if (q) {
         const match =
           c.sbd.toLowerCase().includes(q) ||
@@ -53,11 +66,11 @@ export default function DanhSachPage() {
       }
       return true;
     });
-  }, [candidates, progress, filterText, filterStatus, filterClass]);
+  }, [candidates, progress, filterText, filterStatus, filterClass, filterTeacherGroup]);
 
   useEffect(() => {
     setCurrentPage(1);
-  }, [filterText, filterStatus, filterClass, pageSize]);
+  }, [filterText, filterStatus, filterClass, filterTeacherGroup, pageSize]);
 
   const totalPages = Math.max(1, Math.ceil(filteredCandidates.length / pageSize));
   const safePage = Math.min(currentPage, totalPages);
@@ -181,6 +194,20 @@ export default function DanhSachPage() {
                 </option>
               ))}
             </select>
+            {allTeacherGroups.length > 0 && (
+              <select
+                value={filterTeacherGroup}
+                onChange={(e) => setFilterTeacherGroup(e.target.value)}
+                className="col-span-2 sm:col-span-1 px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white sm:max-w-[230px]"
+              >
+                <option value="all">Tất cả Nhóm GV ({allTeacherGroups.length})</option>
+                {allTeacherGroups.map((g) => (
+                  <option key={g} value={g}>
+                    {g}
+                  </option>
+                ))}
+              </select>
+            )}
           </div>
         </div>
 
