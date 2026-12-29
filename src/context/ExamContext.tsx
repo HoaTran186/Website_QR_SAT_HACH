@@ -36,7 +36,7 @@ import {
   setLastExamId,
   type ExamSummary,
 } from "@/lib/storage";
-import { isSupabaseConfigured } from "@/lib/supabase";
+import { isSupabaseConfigured, supabase } from "@/lib/supabase";
 import {
   cloudDeleteExam,
   cloudFetchAllQrImages,
@@ -391,6 +391,78 @@ export function ExamProvider({ children }: { children: React.ReactNode }) {
       active = false;
     };
   }, [applySavedSession, loadExamFromCloudOrLocal]);
+
+  // Continuous live progress sync (Supabase Realtime + 8s lightweight polling fallback)
+  // Keeps Dashboard percentages & Candidate list updated automatically across all devices
+  useEffect(() => {
+    if (!isSupabaseConfigured || !examId || examId === "default") return;
+    let active = true;
+
+    const syncProgress = async () => {
+      if (typeof document !== "undefined" && document.visibilityState !== "visible") return;
+      const latest = await cloudFetchProgressOnly(examId);
+      if (active && latest) {
+        setProgress(latest);
+        try {
+          localStorage.setItem(`qr_sathach_progress_${examId}`, JSON.stringify(latest));
+        } catch {
+          // ignore
+        }
+      }
+    };
+
+    const intervalId = setInterval(syncProgress, 8000);
+
+    const channel = supabase
+      ? supabase
+          .channel(`qr_sh_live_${examId}`)
+          .on(
+            "postgres_changes",
+            {
+              event: "UPDATE",
+              schema: "public",
+              table: "qr_sh_candidates",
+              filter: `exam_id=eq.${examId}`,
+            },
+            (payload) => {
+              const r = payload.new as Record<string, unknown>;
+              const cccd = String(r?.cccd || "");
+              if (!cccd) return;
+              setProgress((prev) => {
+                const next = {
+                  ...prev,
+                  [cccd]: {
+                    m2: r.m2_at ? Number(r.m2_at) : null,
+                    m3: r.m3_at ? Number(r.m3_at) : null,
+                    m4: r.m4_at ? Number(r.m4_at) : null,
+                    passed: Boolean(r.passed),
+                    failed: Boolean(r.failed),
+                    failedAt: r.failed_at ? Number(r.failed_at) : null,
+                    failedReason: String(r.failed_reason || ""),
+                    absent: Boolean(r.absent),
+                    absentAt: r.absent_at ? Number(r.absent_at) : null,
+                  },
+                };
+                try {
+                  localStorage.setItem(`qr_sathach_progress_${examId}`, JSON.stringify(next));
+                } catch {
+                  // ignore
+                }
+                return next;
+              });
+            }
+          )
+          .subscribe()
+      : null;
+
+    return () => {
+      active = false;
+      clearInterval(intervalId);
+      if (channel && supabase) {
+        supabase.removeChannel(channel);
+      }
+    };
+  }, [examId]);
 
   const handleSelectExam = useCallback(
     async (targetExamId: string) => {

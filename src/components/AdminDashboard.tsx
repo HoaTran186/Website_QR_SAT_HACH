@@ -41,39 +41,88 @@ export function AdminDashboard() {
     }
   }, [examId, candidates.length]);
 
+  const activeTotal = Math.max(0, stats.total - stats.absent);
+  const decidedTotal = stats.passed + stats.failed;
   const passRate =
-    stats.total > 0 ? Math.round((stats.passed / stats.total) * 100) : 0;
+    decidedTotal > 0 ? Math.round((stats.passed / decidedTotal) * 100) : 0;
   const failRate =
-    stats.total > 0 ? Math.round((stats.failed / stats.total) * 100) : 0;
-  const inProgressCount = Math.max(0, stats.total - stats.passed - stats.failed);
-  const inProgressRate = Math.max(0, 100 - passRate - failRate);
+    decidedTotal > 0 ? Math.round((stats.failed / decidedTotal) * 100) : 0;
+  const inProgressCount = Math.max(0, activeTotal - decidedTotal);
+  const inProgressRate =
+    activeTotal > 0 ? Math.round((inProgressCount / activeTotal) * 100) : 0;
 
-  // Per-subject stats (Môn 2, Môn 3, Môn 4): passed/scanned vs failed at that subject vs pending
+  // Helper: determine which exam parts (L = Lý thuyết, H = Hình, Đ = Đường trường) a candidate must take
+  // based on their Nội dung SH (e.g. "SH lần đầu L+H", "SH lại H+Đ", "SH lại Đ", "SH lại H").
+  const getExamParts = (noiDungSh: string, hang: string) => {
+    const moto = isMotoClass(hang);
+    const raw = (noiDungSh || "").trim().toUpperCase().replace(/\u00D0/g, "Đ");
+    // Extract trailing token group like "L+H+Đ", "L+H", "H+Đ", "H", "Đ", "L"
+    const match = raw.match(/([LHĐ](?:\s*\+\s*[LHĐ])*)\s*$/);
+    if (match) {
+      const parts = match[1].split("+").map((s) => s.trim());
+      return {
+        hasL: parts.includes("L"),
+        hasH: parts.includes("H"),
+        hasD: !moto && parts.includes("Đ"),
+      };
+    }
+    return { hasL: true, hasH: true, hasD: !moto };
+  };
+
+  // Per-exam-stage pass/fail stats following real driving exam progression & Nội dung SH eligibility
   const subjectStats = useMemo(() => {
-    const calc = (mon: 2 | 3 | 4, label: string, subLabel: string) => {
+    const stages = [
+      { key: "lythuyet", label: "Lý thuyết", hint: "Đậu khi quét mã Hình" },
+      { key: "hinh", label: "Hình", hint: "Đậu khi quét Đường trường / Phí GPLX" },
+      { key: "duong", label: "Đường trường", hint: "Đậu khi quét Phí GPLX" },
+      { key: "dat", label: "Đạt sát hạch", hint: "Đã quét Phí cấp GPLX (115k)" },
+    ] as const;
+
+    return stages.map(({ key, label, hint }) => {
       let eligible = 0;
       let done = 0;
       let failedHere = 0;
+
       candidates.forEach((c) => {
-        if (mon === 3 && isMotoClass(c.hang)) return;
-        eligible++;
         const p = progress[c.cccd] || EMPTY_PROGRESS;
-        if (p[`m${mon}`]) done++;
-        if (p.failed && (p.failedReason || "").includes(`Môn ${mon}`)) {
-          failedHere++;
+        if (p.absent) return; // Vắng thi không tính vào tỷ lệ đậu/rớt phần thi
+        const moto = isMotoClass(c.hang);
+        const { hasL, hasH, hasD } = getExamParts(c.noiDungSh, c.hang);
+
+        if (key === "lythuyet" && !hasL) return;
+        if (key === "hinh" && !hasH) return;
+        if (key === "duong" && !hasD) return;
+
+        eligible++;
+
+        if (key === "lythuyet") {
+          const passedLyThuyet = Boolean(p.m2 || p.m3 || p.m4 || p.passed);
+          if (passedLyThuyet) done++;
+          else if (p.failed) failedHere++;
+        } else if (key === "hinh") {
+          const passedHinh = moto
+            ? Boolean(p.m4 || p.passed)
+            : Boolean(p.m3 || p.m4 || p.passed);
+          if (passedHinh) done++;
+          else if (p.failed && (!hasL || p.m2)) failedHere++;
+        } else if (key === "duong") {
+          const passedDuong = Boolean(p.m4 || p.passed);
+          if (passedDuong) done++;
+          else if (p.failed && (!hasH || p.m3)) failedHere++;
+        } else {
+          const passedAll = Boolean(p.m4 || p.passed);
+          if (passedAll) done++;
+          else if (p.failed) failedHere++;
         }
       });
-      const pending = Math.max(0, eligible - done - failedHere);
-      const donePct = eligible > 0 ? Math.round((done / eligible) * 100) : 0;
-      const failPct = eligible > 0 ? Math.round((failedHere / eligible) * 100) : 0;
-      return { mon, label, subLabel, eligible, done, failedHere, pending, donePct, failPct };
-    };
 
-    return [
-      calc(2, "Hình", "70k / 350k"),
-      calc(3, "Đường trường", "Ô tô (80k)"),
-      calc(4, "Phí cấp GPLX", "115k — Đạt"),
-    ];
+      const pending = Math.max(0, eligible - done - failedHere);
+      const decided = done + failedHere;
+      const donePct = decided > 0 ? Math.round((done / decided) * 100) : 0;
+      const failPct = decided > 0 ? Math.round((failedHere / decided) * 100) : 0;
+      const subLabel = `${eligible} TS dự thi · ${hint}`;
+      return { mon: key, label, subLabel, eligible, done, failedHere, pending, donePct, failPct };
+    });
   }, [candidates, progress]);
 
   // Breakdown by GPLX class
@@ -307,7 +356,7 @@ export function AdminDashboard() {
         <section className="lg:col-span-7 bg-white rounded-2xl border border-slate-200 shadow-xs p-5">
           <h3 className="text-base font-bold text-slate-900 flex items-center gap-2 mb-4">
             <BarChart3 className="w-4 h-4 text-sky-700" />
-            Biểu đồ Tỷ lệ Đậu / Rớt theo từng Phần thi (Môn 2 → 4)
+            Biểu đồ Tỷ lệ Đậu / Rớt theo từng Phần thi (Lý thuyết → Hình → Đường trường → Đạt)
           </h3>
 
           <div className="space-y-4">
@@ -332,11 +381,13 @@ export function AdminDashboard() {
                   {s.donePct > 0 && (
                     <div
                       className={`h-full transition-all duration-300 flex items-center justify-center text-[10px] font-bold text-white ${
-                        s.mon === 4
+                        s.mon === "dat"
                           ? "bg-green-600"
-                          : s.mon === 3
+                          : s.mon === "duong"
                           ? "bg-violet-500"
-                          : "bg-blue-500"
+                          : s.mon === "hinh"
+                          ? "bg-blue-500"
+                          : "bg-sky-500"
                       }`}
                       style={{ width: `${s.donePct}%` }}
                     >
