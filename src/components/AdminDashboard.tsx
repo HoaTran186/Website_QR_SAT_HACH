@@ -147,6 +147,40 @@ export function AdminDashboard() {
     return Array.from(map.values()).sort((a, b) => a.hang.localeCompare(b.hang));
   }, [candidates, progress]);
 
+  // Top Teacher Groups (Nhóm GV) chart data
+  const teacherGroupStats = useMemo(() => {
+    const map = new Map<
+      string,
+      { group: string; total: number; passed: number; failed: number; absent: number }
+    >();
+    candidates.forEach((c) => {
+      const g = (c.teacherGroup || "").trim();
+      if (!g) return;
+      if (!map.has(g)) {
+        map.set(g, { group: g, total: 0, passed: 0, failed: 0, absent: 0 });
+      }
+      const row = map.get(g)!;
+      row.total++;
+      const p = progress[c.cccd] || EMPTY_PROGRESS;
+      if (p.absent) row.absent++;
+      else if (p.failed) row.failed++;
+      else if (p.passed || p.m4) row.passed++;
+    });
+    return Array.from(map.values())
+      .sort((a, b) => b.total - a.total)
+      .slice(0, 6);
+  }, [candidates, progress]);
+
+  const maxClassTotal = useMemo(
+    () => Math.max(1, ...classBreakdown.map((r) => r.total)),
+    [classBreakdown]
+  );
+
+  const maxTeacherTotal = useMemo(
+    () => Math.max(1, ...teacherGroupStats.map((r) => r.total)),
+    [teacherGroupStats]
+  );
+
   if (candidates.length === 0) {
     return (
       <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-10 text-center space-y-4">
@@ -221,51 +255,57 @@ export function AdminDashboard() {
         </div>
       </section>
 
-      {/* 5 KPI Cards */}
-      <section className="grid grid-cols-2 lg:grid-cols-5 gap-3.5">
-        <div className="anime-dash bg-white rounded-2xl border border-slate-200 border-l-4 border-l-sky-600 shadow-xs p-4">
+      {/* 4 KPI Cards: Tổng thí sinh, Lý thuyết, Hình, Đường trường */}
+      <section className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
+        <div className="anime-dash motion-card bg-white rounded-2xl border border-slate-200 border-l-4 border-l-sky-600 shadow-xs p-4">
           <div className="flex items-center justify-between text-xs font-bold uppercase text-slate-500">
             <span>Tổng thí sinh</span>
             <Users className="w-4 h-4 text-sky-600" />
           </div>
           <div className="text-3xl font-extrabold text-slate-900 mt-1.5">{stats.total}</div>
-          <div className="text-xs text-slate-400 mt-1">Đang thi: {inProgressCount}</div>
+          <div className="text-xs text-slate-400 mt-1">
+            Đang thi: {inProgressCount}
+            {stats.absent > 0 ? ` · Vắng: ${stats.absent}` : ""}
+          </div>
         </div>
 
-        <div className="bg-white rounded-2xl border border-slate-200 border-l-4 border-l-blue-500 shadow-xs p-4">
+        <div className="anime-dash motion-card bg-white rounded-2xl border border-slate-200 border-l-4 border-l-sky-500 shadow-xs p-4">
+          <div className="flex items-center justify-between text-xs font-bold uppercase text-slate-500">
+            <span>Lý thuyết</span>
+            <CheckCircle2 className="w-4 h-4 text-sky-500" />
+          </div>
+          <div className="text-3xl font-extrabold text-sky-600 mt-1.5">
+            {subjectStats[0]?.done ?? 0}
+          </div>
+          <div className="text-xs text-slate-400 mt-1">
+            / {subjectStats[0]?.eligible ?? 0} TS dự thi Lý thuyết
+          </div>
+        </div>
+
+        <div className="anime-dash motion-card bg-white rounded-2xl border border-slate-200 border-l-4 border-l-blue-500 shadow-xs p-4">
           <div className="flex items-center justify-between text-xs font-bold uppercase text-slate-500">
             <span>Hình</span>
             <QrCode className="w-4 h-4 text-blue-500" />
           </div>
-          <div className="text-3xl font-extrabold text-blue-600 mt-1.5">{stats.m2}</div>
-          <div className="text-xs text-slate-400 mt-1">/ {qrData[2].size} mã QR Hình</div>
+          <div className="text-3xl font-extrabold text-blue-600 mt-1.5">
+            {subjectStats[1]?.done ?? 0}
+          </div>
+          <div className="text-xs text-slate-400 mt-1">
+            / {subjectStats[1]?.eligible ?? 0} TS dự thi Hình
+          </div>
         </div>
 
-        <div className="bg-white rounded-2xl border border-slate-200 border-l-4 border-l-violet-500 shadow-xs p-4">
+        <div className="anime-dash motion-card bg-white rounded-2xl border border-slate-200 border-l-4 border-l-violet-500 shadow-xs p-4">
           <div className="flex items-center justify-between text-xs font-bold uppercase text-slate-500">
             <span>Đường trường</span>
             <QrCode className="w-4 h-4 text-violet-500" />
           </div>
-          <div className="text-3xl font-extrabold text-violet-600 mt-1.5">{stats.m3}</div>
-          <div className="text-xs text-slate-400 mt-1">/ {qrData[3].size} mã QR Ô tô</div>
-        </div>
-
-        <div className="bg-white rounded-2xl border border-slate-200 border-l-4 border-l-green-600 shadow-xs p-4">
-          <div className="flex items-center justify-between text-xs font-bold uppercase text-green-700">
-            <span>Đã thi đạt</span>
-            <CheckCircle2 className="w-4 h-4 text-green-600" />
+          <div className="text-3xl font-extrabold text-violet-600 mt-1.5">
+            {subjectStats[2]?.done ?? 0}
           </div>
-          <div className="text-3xl font-extrabold text-green-700 mt-1.5">{stats.passed}</div>
-          <div className="text-xs font-semibold text-green-600 mt-1">Tỷ lệ đậu: {passRate}%</div>
-        </div>
-
-        <div className="bg-white rounded-2xl border border-slate-200 border-l-4 border-l-red-500 shadow-xs p-4">
-          <div className="flex items-center justify-between text-xs font-bold uppercase text-red-600">
-            <span>Thi trượt</span>
-            <XCircle className="w-4 h-4 text-red-500" />
+          <div className="text-xs text-slate-400 mt-1">
+            / {subjectStats[2]?.eligible ?? 0} TS dự thi Đường trường
           </div>
-          <div className="text-3xl font-extrabold text-red-700 mt-1.5">{stats.failed}</div>
-          <div className="text-xs font-semibold text-red-500 mt-1">Tỷ lệ rớt: {failRate}%</div>
         </div>
       </section>
 
@@ -406,6 +446,108 @@ export function AdminDashboard() {
               </div>
             ))}
           </div>
+        </section>
+      </div>
+
+      {/* Extra Analytics Charts Row: Class Distribution Column Chart + Top Teacher Groups */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        {/* Vertical Column Chart: Candidate Distribution by GPLX Class */}
+        <section className="anime-dash lg:col-span-6 bg-white rounded-2xl border border-slate-200 shadow-xs p-5 flex flex-col justify-between">
+          <div className="flex items-center justify-between mb-4">
+            <h3 className="text-base font-bold text-slate-900 flex items-center gap-2">
+              <BarChart3 className="w-4 h-4 text-sky-700" />
+              Biểu đồ Số lượng Thí sinh theo Hạng GPLX
+            </h3>
+            <span className="text-xs font-semibold text-slate-400">
+              {classBreakdown.length} hạng
+            </span>
+          </div>
+
+          <div className="flex items-end justify-around gap-3 h-48 pt-6 pb-2 px-2 border-b border-slate-100">
+            {classBreakdown.map((row, idx) => {
+              const heightPct = Math.max(8, Math.round((row.total / maxClassTotal) * 100));
+              const colors = [
+                "from-sky-500 to-blue-600",
+                "from-indigo-500 to-violet-600",
+                "from-emerald-500 to-teal-600",
+                "from-amber-400 to-orange-500",
+                "from-cyan-500 to-sky-600",
+                "from-rose-500 to-pink-600",
+              ];
+              const color = colors[idx % colors.length];
+              return (
+                <div
+                  key={row.hang}
+                  className="flex-1 max-w-[68px] flex flex-col items-center h-full justify-end group"
+                >
+                  <span className="text-xs font-extrabold text-slate-700 mb-1">
+                    {row.total}
+                  </span>
+                  <div
+                    className={`w-full rounded-t-xl bg-gradient-to-t ${color} shadow-xs transition-all duration-500 group-hover:brightness-110`}
+                    style={{ height: `${heightPct}%` }}
+                    title={`Hạng ${row.hang}: ${row.total} thí sinh (Đạt: ${row.passed}, Rớt: ${row.failed})`}
+                  />
+                  <span className="text-xs font-extrabold text-slate-800 mt-2">
+                    {row.hang}
+                  </span>
+                </div>
+              );
+            })}
+          </div>
+        </section>
+
+        {/* Horizontal Bar Chart: Top Teacher Groups (Nhóm GV) */}
+        <section className="anime-dash lg:col-span-6 bg-white rounded-2xl border border-slate-200 shadow-xs p-5">
+          <div className="flex items-center justify-between mb-4">
+            <h3 className="text-base font-bold text-slate-900 flex items-center gap-2">
+              <Users className="w-4 h-4 text-sky-700" />
+              Biểu đồ Top Nhóm Giáo Viên
+            </h3>
+            <span className="text-xs font-semibold text-slate-400">
+              Top {teacherGroupStats.length} nhóm đông nhất
+            </span>
+          </div>
+
+          {teacherGroupStats.length === 0 ? (
+            <div className="h-44 flex items-center justify-center text-sm text-slate-400 text-center px-4">
+              Chưa có dữ liệu cột Nhóm GV trong kỳ sát hạch này.
+            </div>
+          ) : (
+            <div className="space-y-3">
+              {teacherGroupStats.map((item) => {
+                const widthPct = Math.max(6, Math.round((item.total / maxTeacherTotal) * 100));
+                const decided = item.passed + item.failed;
+                const passPct = decided > 0 ? Math.round((item.passed / decided) * 100) : 0;
+                return (
+                  <div key={item.group} className="space-y-1">
+                    <div className="flex items-center justify-between gap-2 text-xs">
+                      <span
+                        className="font-bold text-slate-800 truncate"
+                        title={item.group}
+                      >
+                        {item.group}
+                      </span>
+                      <span className="shrink-0 font-semibold text-slate-500">
+                        <strong className="text-slate-900">{item.total}</strong> TS
+                        {decided > 0 && (
+                          <span className="ml-1.5 text-green-700 font-bold">
+                            · Đạt {passPct}%
+                          </span>
+                        )}
+                      </span>
+                    </div>
+                    <div className="w-full h-3.5 rounded-full bg-slate-100 overflow-hidden">
+                      <div
+                        className="h-full rounded-full bg-gradient-to-r from-sky-500 to-blue-600 transition-all duration-500"
+                        style={{ width: `${widthPct}%` }}
+                      />
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
         </section>
       </div>
 
