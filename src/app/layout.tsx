@@ -19,7 +19,7 @@ export default function RootLayout({
     <html lang="vi" suppressHydrationWarning>
       <body
         suppressHydrationWarning
-        className="bg-slate-100 text-slate-900 antialiased min-h-screen"
+        className="text-slate-900 antialiased min-h-screen"
       >
         <AuthProvider>
           <ExamProvider>

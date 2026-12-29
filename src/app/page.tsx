@@ -16,6 +16,7 @@ import {
   Search,
   Undo2,
   Users,
+  X,
   XCircle,
 } from "lucide-react";
 import type { Candidate, SubjectNumber } from "@/types/exam";
@@ -158,23 +159,38 @@ function ScanPageContent() {
   const activeBlockingMon = getBlockingPrevMon(activeMon);
 
   return (
-    <section className="bg-white rounded-2xl border border-slate-200/90 shadow-sm p-3 sm:p-4">
-      <div ref={searchBoxRef} className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
-        <div className="flex-1 relative">
-          <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+    <section className="glass-surface rounded-2xl p-3 sm:p-4">
+      <div
+        ref={searchBoxRef}
+        className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 p-2 rounded-2xl bg-gradient-to-r from-sky-50/90 via-white to-sky-50/70 border-2 border-sky-200/90 shadow-[0_6px_24px_-10px_rgba(2,132,199,0.25)] focus-within:border-sky-600 focus-within:ring-4 focus-within:ring-sky-500/15 transition"
+      >
+        <div className="flex-1 relative flex items-center">
+          <span className="w-8 h-8 rounded-xl bg-sky-100 text-sky-700 flex items-center justify-center absolute left-2 pointer-events-none">
+            <Search className="w-4 h-4" />
+          </span>
           <input
             type="text"
             value={searchInput}
             onChange={(e) => setSearchInput(e.target.value)}
             onKeyDown={(e) => e.key === "Enter" && handleSearch()}
             placeholder="Nhập Số báo danh (VD: 1, 112) hoặc CCCD..."
-            className="w-full pl-10 pr-4 py-2 text-sm sm:text-base font-semibold bg-slate-50/70 border-2 border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:border-sky-600 focus:ring-4 focus:ring-sky-600/10 transition"
+            className="w-full pl-12 pr-10 py-2.5 text-base sm:text-lg font-bold text-slate-900 placeholder:text-slate-400 placeholder:font-medium bg-white border border-slate-200/80 rounded-xl focus:outline-none focus:border-sky-500 transition"
             autoFocus
           />
+          {searchInput && (
+            <button
+              type="button"
+              onClick={() => setSearchInput("")}
+              title="Xóa nhanh"
+              className="absolute right-2.5 w-7 h-7 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-500 hover:text-slate-800 flex items-center justify-center transition cursor-pointer"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          )}
         </div>
         <button
           onClick={handleSearch}
-          className="justify-center px-5 py-2 rounded-xl bg-sky-700 hover:bg-sky-800 text-white font-bold text-sm flex items-center gap-1.5 shadow-xs transition cursor-pointer"
+          className="btn-60fps justify-center px-6 py-2.5 rounded-xl bg-gradient-to-b from-sky-600 to-blue-700 hover:from-sky-500 hover:to-blue-700 text-white font-extrabold text-sm sm:text-base flex items-center gap-2 shrink-0 cursor-pointer"
         >
           <Search className="w-4 h-4" />
           Tra cứu
@@ -468,7 +484,7 @@ function ScanPageContent() {
               {isCurrentMonDone && !selectedProgress.failed && (
                 <button
                   onClick={handleUndo}
-                  className="px-4 py-2.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 font-semibold text-sm inline-flex items-center gap-1.5 cursor-pointer"
+                  className="btn-60fps px-4 py-2.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 font-semibold text-sm inline-flex items-center gap-1.5 cursor-pointer"
                 >
                   <Undo2 className="w-4 h-4" />
                   Hoàn tác
@@ -478,7 +494,7 @@ function ScanPageContent() {
               {selectedProgress.failed ? (
                 <button
                   onClick={() => selectedCccd && undoFailed(selectedCccd)}
-                  className="px-4 py-2.5 rounded-xl border border-amber-300 bg-amber-50 hover:bg-amber-100 text-amber-800 font-bold text-sm inline-flex items-center gap-1.5 cursor-pointer"
+                  className="btn-60fps px-4 py-2.5 rounded-xl border border-amber-300 bg-amber-50 hover:bg-amber-100 text-amber-800 font-bold text-sm inline-flex items-center gap-1.5 cursor-pointer"
                 >
                   <Undo2 className="w-4 h-4" />
                   Hủy trạng thái trượt
@@ -490,13 +506,13 @@ function ScanPageContent() {
                       if (!selectedCccd) return;
                       if (
                         confirm(
-                          `Xác nhận cập nhật thí sinh "${selectedCandidate.name}" THI TRƯỢT ở Môn ${activeMon}?`
+                          `Xác nhận cập nhật thí sinh "${selectedCandidate.name}" THI TRƯỢT ở ${getSubjectLabel(activeMon)}?`
                         )
                       ) {
                         markFailed(selectedCccd, activeMon);
                       }
                     }}
-                    className="px-4 py-2.5 rounded-xl border-2 border-red-200 bg-red-50 hover:bg-red-100 text-red-700 font-bold text-sm inline-flex items-center gap-1.5 cursor-pointer"
+                    className="btn-60fps px-4 py-2.5 rounded-xl border-2 border-red-200 bg-red-50 hover:bg-red-100 text-red-700 font-bold text-sm inline-flex items-center gap-1.5 cursor-pointer"
                   >
                     <XCircle className="w-4 h-4" />
                     Thi trượt

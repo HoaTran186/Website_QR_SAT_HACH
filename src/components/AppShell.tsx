@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useRef } from "react";
+import React, { useEffect, useRef } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import { useExam } from "@/context/ExamContext";
 import { useAuth } from "@/context/AuthContext";
+import { animateEntrance } from "@/lib/animations";
 
 const NAV_ITEMS = [
   { href: "/", label: "Tra cứu & Quét QR", icon: QrCode },
@@ -28,6 +29,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const { isAdmin, openLoginModal, logoutAdmin } = useAuth();
   const logoClicksRef = useRef<{ count: number; last: number }>({ count: 0, last: 0 });
+  const mainRef = useRef<HTMLElement>(null);
+
+  useEffect(() => {
+    if (mainRef.current) {
+      animateEntrance(mainRef.current, { duration: 420, y: 10, delayStep: 0 });
+    }
+  }, [pathname]);
 
   const handleLogoSecretClick = () => {
     if (isAdmin) return;
@@ -57,9 +65,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   } = useExam();
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900 flex flex-col">
-      <header className="bg-gradient-to-r from-sky-950 via-sky-900 to-blue-800 text-white shadow-md border-b-2 border-amber-400/80">
-        <div className="max-w-7xl mx-auto px-4 py-3">
+    <div className="min-h-screen text-slate-900 flex flex-col">
+      <header className="sticky top-0 z-30 bg-gradient-to-r from-[#071a34]/95 via-[#0b2f5e]/95 to-[#0c4a8a]/95 backdrop-blur-xl text-white shadow-[0_8px_30px_rgba(7,26,52,0.22)] border-b border-white/10 relative">
+        {/* Subtle luminous gold accent line */}
+        <div className="absolute inset-x-0 bottom-0 h-[2px] bg-gradient-to-r from-transparent via-amber-400/90 to-transparent pointer-events-none" />
+        <div className="max-w-7xl mx-auto px-4 py-2.5">
           {/* Top row: Brand + Exam Selector */}
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-3">
@@ -125,7 +135,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                       handleCreateNewExam();
                       router.push("/admin");
                     }}
-                    className="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold bg-emerald-500 hover:bg-emerald-600 text-white shadow-xs transition inline-flex items-center gap-1 cursor-pointer"
+                    className="btn-60fps px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold bg-gradient-to-b from-emerald-500 to-emerald-600 hover:from-emerald-400 hover:to-emerald-600 text-white inline-flex items-center gap-1 cursor-pointer"
                   >
                     <Plus className="w-4 h-4" />
                     Kỳ mới
@@ -133,7 +143,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   <button
                     onClick={handleExportExcel}
                     disabled={candidates.length === 0}
-                    className="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold bg-white/15 hover:bg-white/25 border border-white/25 transition disabled:opacity-40 inline-flex items-center gap-1.5 cursor-pointer"
+                    className="btn-60fps px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold bg-white/15 hover:bg-white/25 border border-white/25 disabled:opacity-40 inline-flex items-center gap-1.5 cursor-pointer"
                   >
                     <Download className="w-4 h-4" />
                     Xuất Excel
@@ -146,9 +156,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   logoutAdmin();
                   router.push("/");
                 }}
-                className={`px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold shadow-xs transition inline-flex items-center gap-1.5 cursor-pointer ${
+                className={`btn-60fps px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold inline-flex items-center gap-1.5 cursor-pointer ${
                   isAdmin
-                    ? "bg-amber-500 hover:bg-amber-600 text-white"
+                    ? "bg-gradient-to-b from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-600 text-white"
                     : "bg-white/15 hover:bg-white/25 border border-white/25 text-white"
                 }`}
                 title="Đăng xuất phiên làm việc"
@@ -177,10 +187,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   <Link
                     key={href}
                     href={href}
-                    className={`px-3.5 sm:px-4 py-1.5 rounded-full text-xs sm:text-sm font-bold inline-flex items-center gap-1.5 transition whitespace-nowrap shrink-0 ${
+                    className={`px-3.5 sm:px-4 py-1.5 rounded-full text-xs sm:text-sm font-bold inline-flex items-center gap-1.5 transition-all duration-200 whitespace-nowrap shrink-0 ${
                       active
-                        ? "bg-white text-sky-900 shadow-sm"
-                        : "text-sky-100 hover:bg-white/15 hover:text-white"
+                        ? "bg-white text-sky-950 shadow-[0_4px_18px_rgba(255,255,255,0.28)] scale-[1.02]"
+                        : "text-sky-100/90 hover:bg-white/15 hover:text-white"
                     }`}
                   >
                     <Icon className="w-4 h-4" />
@@ -193,11 +203,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </div>
       </header>
 
-      <main className="max-w-7xl w-full mx-auto px-4 py-4 flex-1">
+      <main ref={mainRef} className="max-w-7xl w-full mx-auto px-4 py-4 flex-1">
         {children}
       </main>
 
-      <footer className="border-t border-slate-200 bg-white/80 py-2.5 text-center text-xs text-slate-400">
+      <footer className="border-t border-slate-200/70 bg-white/60 backdrop-blur-md py-2.5 text-center text-xs text-slate-400">
         Trung Tâm Đào Tạo &amp; Sát Hạch Lái Xe Sông Tiền — Hệ thống Tra cứu &amp; QR Thanh Toán
       </footer>
     </div>

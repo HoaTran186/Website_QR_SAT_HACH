@@ -205,7 +205,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             <button
               type="submit"
               disabled={loading}
-              className="w-full py-3 rounded-xl text-sm font-bold bg-gradient-to-r from-sky-600 to-blue-700 hover:from-sky-700 hover:to-blue-800 text-white shadow-md shadow-sky-600/25 disabled:opacity-50 transition cursor-pointer"
+              className="btn-60fps w-full py-3 rounded-xl text-sm font-bold bg-gradient-to-r from-sky-600 to-blue-700 hover:from-sky-500 hover:to-blue-700 text-white disabled:opacity-50 cursor-pointer"
             >
               {loading ? "Đang xác thực..." : "Đăng nhập"}
             </button>
