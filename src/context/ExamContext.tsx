@@ -344,25 +344,45 @@ export function ExamProvider({ children }: { children: React.ReactNode }) {
         }
       }
 
-      // 2. Then sync with Supabase Cloud in background
+      // 2. Then sync with Supabase Cloud in background (Cloud is source of truth)
       if (!isSupabaseConfigured) return;
       const cloudList = await cloudListExams();
-      if (!active) return;
+      if (!active || cloudList === null) return;
 
-      const mergedMap = new Map<string, ExamSummary>();
-      localList.forEach((s) => mergedMap.set(s.examId, s));
-      cloudList.forEach((s) => mergedMap.set(s.examId, s));
-      const summaries = Array.from(mergedMap.values()).sort(
-        (a, b) => b.updatedAt - a.updatedAt
-      );
+      // Prune any locally cached exams that were deleted on Cloud from another device
+      const cloudIds = new Set(cloudList.map((s) => s.examId));
+      for (const localItem of localList) {
+        if (!cloudIds.has(localItem.examId)) {
+          await deleteExamSession(localItem.examId);
+          try {
+            localStorage.removeItem(`qr_sathach_progress_${localItem.examId}`);
+          } catch {
+            // ignore
+          }
+        }
+      }
+
+      const summaries = [...cloudList].sort((a, b) => b.updatedAt - a.updatedAt);
       setSavedExams(summaries);
-      if (summaries.length === 0) return;
+
+      if (summaries.length === 0) {
+        // All exams were deleted on Cloud -> clear local UI state
+        setExamId("default");
+        setExamDate("");
+        setCandidates([]);
+        setQrData({ 2: new Map(), 3: new Map(), 4: new Map() });
+        setExcelFilesLoaded([]);
+        setListFileName("");
+        setListStatus("Chưa chọn file Excel danh sách (.xls / .xlsx)");
+        setProgress({});
+        setLastExamId("");
+        return;
+      }
 
       const lastId = getLastExamId();
       const targetSummary =
         (lastId && summaries.find((s) => s.examId === lastId)) || summaries[0];
-      const cloudSummary = cloudList.find((s) => s.examId === targetSummary.examId);
-      await loadExamFromCloudOrLocal(targetSummary.examId, cloudSummary?.updatedAt);
+      await loadExamFromCloudOrLocal(targetSummary.examId, targetSummary.updatedAt);
     })();
     return () => {
       active = false;
@@ -443,14 +463,13 @@ export function ExamProvider({ children }: { children: React.ReactNode }) {
           }
         }
 
-        const cloudList = isSupabaseConfigured ? await cloudListExams() : [];
+        const cloudList = isSupabaseConfigured ? await cloudListExams() : null;
         const localList = await listExamSummaries();
-        const merged = new Map<string, ExamSummary>();
-        localList.forEach((s) => merged.set(s.examId, s));
-        cloudList.forEach((s) => merged.set(s.examId, s));
-        setSavedExams(
-          Array.from(merged.values()).sort((a, b) => b.updatedAt - a.updatedAt)
-        );
+        const summaries =
+          cloudList !== null
+            ? [...cloudList].sort((a, b) => b.updatedAt - a.updatedAt)
+            : localList;
+        setSavedExams(summaries);
 
         setListStatus(
           `Đã nạp & lưu Cloud ${parsed.candidates.length} thí sinh (Khóa ${parsed.examId})`
@@ -524,9 +543,8 @@ export function ExamProvider({ children }: { children: React.ReactNode }) {
             setCloudSyncing(false);
           }
         }
-        setSavedExams(
-          isSupabaseConfigured ? await cloudListExams() : await listExamSummaries()
-        );
+        const cloudList = isSupabaseConfigured ? await cloudListExams() : null;
+        setSavedExams(cloudList !== null ? cloudList : await listExamSummaries());
 
         showToast(
           `Đã nạp ${files.length} file Excel (${totalRows} mã QR: M2=${nextQr[2].size}, M3=${nextQr[3].size}, M4=${nextQr[4].size})`,
@@ -743,9 +761,9 @@ export function ExamProvider({ children }: { children: React.ReactNode }) {
       }
       await deleteExamSession(idToDelete);
       await cloudDeleteExam(idToDelete);
-      const remaining = isSupabaseConfigured
-        ? await cloudListExams()
-        : await listExamSummaries();
+      const cloudRemaining = isSupabaseConfigured ? await cloudListExams() : null;
+      const remaining =
+        cloudRemaining !== null ? cloudRemaining : await listExamSummaries();
       setSavedExams(remaining);
       if (idToDelete === examId) {
         if (remaining.length > 0) {

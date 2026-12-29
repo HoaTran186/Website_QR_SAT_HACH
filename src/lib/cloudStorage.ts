@@ -24,8 +24,8 @@ async function upsertInBatches(
   }
 }
 
-export async function cloudListExams(): Promise<ExamSummary[]> {
-  if (!isSupabaseConfigured || !supabase) return [];
+export async function cloudListExams(): Promise<ExamSummary[] | null> {
+  if (!isSupabaseConfigured || !supabase) return null;
   const { data, error } = await supabase
     .from("qr_sh_exams")
     .select("exam_id, exam_date, candidate_count, updated_at")
@@ -33,7 +33,7 @@ export async function cloudListExams(): Promise<ExamSummary[]> {
 
   if (error || !data) {
     console.warn("cloudListExams error:", error);
-    return [];
+    return null;
   }
 
   return data.map((row) => ({
