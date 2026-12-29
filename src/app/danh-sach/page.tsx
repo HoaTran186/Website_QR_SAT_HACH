@@ -41,7 +41,8 @@ export default function DanhSachPage() {
         const match =
           c.sbd.toLowerCase().includes(q) ||
           c.name.toLowerCase().includes(q) ||
-          c.cccd.includes(q);
+          c.cccd.includes(q) ||
+          (c.teacherGroup || "").toLowerCase().includes(q);
         if (!match) return false;
       }
       return true;
@@ -115,7 +116,7 @@ export default function DanhSachPage() {
             type="text"
             value={filterText}
             onChange={(e) => setFilterText(e.target.value)}
-            placeholder="Lọc theo SBD, họ tên, CCCD..."
+            placeholder="Lọc theo SBD, họ tên, CCCD, Nhóm GV..."
             className="w-full sm:w-auto sm:min-w-[240px] px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-sky-600"
           />
           <div className="grid grid-cols-2 sm:flex gap-2">
@@ -187,6 +188,9 @@ export default function DanhSachPage() {
                     <span>CCCD: {c.cccd}</span>
                     <span>NS: {c.dob}</span>
                     {c.noiDungSh && <span>{c.noiDungSh}</span>}
+                    {c.teacherGroup && (
+                      <span className="font-semibold text-sky-700">GV: {c.teacherGroup}</span>
+                    )}
                   </div>
                   <div className="flex flex-wrap gap-1.5 pt-1">
                     {([2, 3, 4] as SubjectNumber[]).map((m) => {
@@ -225,6 +229,7 @@ export default function DanhSachPage() {
                 <th className="py-2.5 px-3 whitespace-nowrap">Số CCCD</th>
                 <th className="py-2.5 px-3 whitespace-nowrap">Hạng</th>
                 <th className="py-2.5 px-3 whitespace-nowrap">Nội dung SH</th>
+                <th className="py-2.5 px-3 whitespace-nowrap">Nhóm GV</th>
                 <th className="py-2.5 px-3 whitespace-nowrap">Hình</th>
                 <th className="py-2.5 px-3 whitespace-nowrap">Đường trường</th>
                 <th className="py-2.5 px-3 whitespace-nowrap">Phí cấp GPLX</th>
@@ -234,7 +239,7 @@ export default function DanhSachPage() {
             <tbody className="divide-y divide-slate-200">
               {filteredCandidates.length === 0 ? (
                 <tr>
-                  <td colSpan={10} className="py-8 text-center text-slate-400">
+                  <td colSpan={11} className="py-8 text-center text-slate-400">
                     Không tìm thấy thí sinh phù hợp.
                   </td>
                 </tr>
@@ -262,6 +267,9 @@ export default function DanhSachPage() {
                       </td>
                       <td className="py-2.5 px-3 font-semibold text-slate-700 whitespace-nowrap">
                         {c.noiDungSh || "---"}
+                      </td>
+                      <td className="py-2.5 px-3 font-medium text-sky-800 whitespace-nowrap">
+                        {c.teacherGroup || "---"}
                       </td>
                       {([2, 3, 4] as SubjectNumber[]).map((m) => {
                         if (m === 3 && isMotoClass(c.hang)) {

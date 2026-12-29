@@ -101,6 +101,7 @@ export async function cloudLoadExam(
       address: String(r.address || ""),
       hang: String(r.hang || ""),
       noiDungSh: String(r.noi_dung_sh || ""),
+      teacherGroup: String(r.teacher_group || ""),
     });
     if (r.m2_at || r.m3_at || r.m4_at || r.passed || r.failed) {
       progress[cccd] = {
@@ -296,6 +297,7 @@ export async function cloudSaveCandidates(params: {
     address: c.address,
     hang: c.hang,
     noi_dung_sh: c.noiDungSh,
+    teacher_group: c.teacherGroup || "",
   }));
 
   await upsertInBatches("qr_sh_candidates", rows, "exam_id,cccd");

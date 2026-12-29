@@ -108,7 +108,8 @@ export async function parseCandidateListExcel(file: File): Promise<ParsedXmlResu
     idxDob = 4,
     idxAddr = 5,
     idxHang = 6,
-    idxNote = 7;
+    idxNote = 7,
+    idxTeacherGroup = 8;
 
   headerRow.forEach((h, i) => {
     const lh = (h || "").toLowerCase();
@@ -119,6 +120,9 @@ export async function parseCandidateListExcel(file: File): Promise<ParsedXmlResu
     else if (lh.includes("nơi cư trú") || lh.includes("địa chỉ")) idxAddr = i;
     else if (lh.includes("hạng")) idxHang = i;
     else if (lh.includes("ghi chú") || lh.includes("nội dung")) idxNote = i;
+    else if (lh.includes("nhóm gv") || lh.includes("nhóm giáo viên") || lh.includes("giáo viên")) {
+      idxTeacherGroup = i;
+    }
   });
 
   const candidates: Candidate[] = [];
@@ -138,6 +142,7 @@ export async function parseCandidateListExcel(file: File): Promise<ParsedXmlResu
       address: (r[idxAddr] || "").trim() || "---",
       hang: (r[idxHang] || "").trim(),
       noiDungSh: (r[idxNote] || "").trim(),
+      teacherGroup: (r[idxTeacherGroup] || "").trim(),
     });
   }
 

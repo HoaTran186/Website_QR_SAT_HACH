@@ -9,6 +9,7 @@ export interface Candidate {
   address: string;
   hang: string;
   noiDungSh: string;
+  teacherGroup?: string;
 }
 
 export interface QrEntry {

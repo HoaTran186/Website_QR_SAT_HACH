@@ -15,6 +15,7 @@ import {
   MapPin,
   Search,
   Undo2,
+  Users,
   XCircle,
 } from "lucide-react";
 import type { Candidate, SubjectNumber } from "@/types/exam";
@@ -275,6 +276,18 @@ function ScanPageContent() {
                   {selectedCandidate.address || "---"}
                 </div>
               </div>
+
+              {selectedCandidate.teacherGroup && (
+                <div className="bg-white rounded-xl border border-slate-200/80 px-3.5 py-2.5 shadow-[0_1px_2px_rgba(0,0,0,0.03)]">
+                  <div className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                    <Users className="w-3.5 h-3.5 text-sky-600" />
+                    Nhóm giáo viên
+                  </div>
+                  <div className="text-sm font-bold text-sky-800 mt-1 leading-snug">
+                    {selectedCandidate.teacherGroup}
+                  </div>
+                </div>
+              )}
             </div>
 
             {/* Subject progress summary at bottom */}

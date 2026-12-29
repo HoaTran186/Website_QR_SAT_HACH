@@ -687,6 +687,7 @@ export function ExamProvider({ children }: { children: React.ReactNode }) {
         "Số CCCD": c.cccd,
         "Hạng GPLX": c.hang,
         "Nội dung SH": c.noiDungSh || "",
+        "Nhóm GV": c.teacherGroup || "",
         "Hình": p.m2 ? `Đã quét (${formatTime(p.m2)})` : "Chưa quét",
         "Đường trường": isMotoClass(c.hang)
           ? "Không thi"
