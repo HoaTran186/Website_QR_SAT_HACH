@@ -340,7 +340,14 @@ function ScanPageContent() {
           {/* Right: Stepper + QR (Balanced 50%) */}
           <div className="anime-card bg-white rounded-2xl border border-slate-200/90 p-3.5 sm:p-4 flex flex-col justify-between text-center shadow-xs">
             <div ref={qrPanelRef}>
-              {selectedProgress.failed && (
+              {selectedProgress.absent && (
+                <div className="mb-3 p-2.5 rounded-xl bg-amber-100 border border-amber-400 text-amber-900 font-bold text-sm flex items-center justify-center gap-2">
+                  <Lock className="w-4 h-4" />
+                  THÍ SINH VẮNG THI — ĐÃ KHÓA TOÀN BỘ MÃ QR
+                </div>
+              )}
+
+              {selectedProgress.failed && !selectedProgress.absent && (
                 <div className="mb-3 p-2.5 rounded-xl bg-red-100 border border-red-400 text-red-800 font-bold text-sm flex items-center justify-center gap-2">
                   <XCircle className="w-4 h-4" />
                   THI TRƯỢT ({selectedProgress.failedReason || `Môn ${activeMon}`}) — DỪNG SÁT HẠCH
@@ -364,13 +371,18 @@ function ScanPageContent() {
                   const entry = qrData[mon].get(selectedCandidate.cccd);
                   const isActive = activeMon === mon;
                   const blockedBy = getBlockingPrevMon(mon);
+                  const isLocked = Boolean(selectedProgress.absent) || Boolean(blockedBy);
                   return (
                     <button
                       key={mon}
                       onClick={() => {
+                        if (selectedProgress.absent) {
+                          showToast("Thí sinh đã được đánh dấu VẮNG THI — toàn bộ mã QR đã bị khóa!", "error");
+                          return;
+                        }
                         if (blockedBy) {
                           showToast(
-                            `Chưa quét Môn ${blockedBy}! Vui lòng quét theo đúng thứ tự.`,
+                            `Chưa quét ${getSubjectLabel(blockedBy)}! Vui lòng quét theo đúng thứ tự.`,
                             "error"
                           );
                           return;
@@ -378,7 +390,7 @@ function ScanPageContent() {
                         setActiveMon(mon);
                       }}
                       className={`p-2.5 rounded-xl border-2 transition ${
-                        blockedBy
+                        isLocked
                           ? "border-slate-200 bg-slate-100 opacity-60 cursor-not-allowed"
                           : ts
                           ? isActive
@@ -390,20 +402,22 @@ function ScanPageContent() {
                       }`}
                     >
                       <div className="font-extrabold text-sm text-slate-900 flex items-center justify-center gap-1">
-                        {blockedBy && <Lock className="w-3.5 h-3.5 text-slate-500" />}
+                        {isLocked && <Lock className="w-3.5 h-3.5 text-slate-500" />}
                         {getSubjectLabel(mon)}
                       </div>
                       <div
                         className={`text-xs mt-0.5 font-semibold ${
-                          blockedBy
+                          isLocked
                             ? "text-slate-400"
                             : ts
                             ? "text-green-700"
                             : "text-slate-500"
                         }`}
                       >
-                        {blockedBy
-                          ? `Khóa (chờ Môn ${blockedBy})`
+                        {selectedProgress.absent
+                          ? "Khóa (Vắng thi)"
+                          : blockedBy
+                          ? `Khóa (chờ ${getSubjectLabel(blockedBy)})`
                           : ts
                           ? `✓ ${formatTime(ts)}`
                           : entry?.amount
@@ -428,7 +442,14 @@ function ScanPageContent() {
               </div>
 
               <div className="inline-flex items-center justify-center bg-white border border-slate-200 rounded-xl p-3 min-w-[215px] min-h-[215px] shadow-sm">
-                {activeBlockingMon ? (
+                {selectedProgress.absent ? (
+                  <div className="text-sm text-amber-800 font-semibold px-4 flex flex-col items-center gap-2 max-w-[240px]">
+                    <Lock className="w-9 h-9 text-amber-500" />
+                    <span>
+                      Thí sinh đã được đánh dấu <strong>VẮNG THI</strong>. Toàn bộ mã QR đã bị khóa.
+                    </span>
+                  </div>
+                ) : activeBlockingMon ? (
                   <div className="text-sm text-amber-700 font-semibold px-4 flex flex-col items-center gap-2">
                     <Lock className="w-8 h-8 text-amber-500" />
                     <span>
@@ -468,11 +489,16 @@ function ScanPageContent() {
               <button
                 onClick={handleConfirm}
                 disabled={
-                  isCurrentMonDone || Boolean(activeBlockingMon) || Boolean(selectedProgress.failed)
+                  isCurrentMonDone ||
+                  Boolean(activeBlockingMon) ||
+                  Boolean(selectedProgress.failed) ||
+                  Boolean(selectedProgress.absent)
                 }
-                className="flex-1 min-w-[200px] px-5 py-2.5 rounded-xl bg-green-700 hover:bg-green-800 disabled:opacity-50 text-white font-bold text-sm transition cursor-pointer"
+                className="btn-60fps flex-1 min-w-[200px] px-5 py-2.5 rounded-xl bg-green-700 hover:bg-green-800 disabled:opacity-50 text-white font-bold text-sm cursor-pointer"
               >
-                {selectedProgress.failed
+                {selectedProgress.absent
+                  ? "Thí sinh vắng thi (Đã khóa)"
+                  : selectedProgress.failed
                   ? "Thí sinh đã trượt"
                   : activeBlockingMon
                   ? `Cần quét Môn ${activeBlockingMon} trước`
@@ -485,7 +511,7 @@ function ScanPageContent() {
                   : `Xác nhận đã quét ${getSubjectLabel(activeMon)}`}
               </button>
 
-              {isCurrentMonDone && !selectedProgress.failed && (
+              {isCurrentMonDone && !selectedProgress.failed && !selectedProgress.absent && (
                 <button
                   onClick={handleUndo}
                   className="btn-60fps px-4 py-2.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 font-semibold text-sm inline-flex items-center gap-1.5 cursor-pointer"
@@ -504,7 +530,7 @@ function ScanPageContent() {
                   Hủy trạng thái trượt
                 </button>
               ) : (
-                !selectedProgress.passed && (
+                !selectedProgress.passed && !selectedProgress.absent && (
                   <button
                     onClick={() => {
                       if (!selectedCccd) return;
