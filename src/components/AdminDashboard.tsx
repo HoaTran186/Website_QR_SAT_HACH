@@ -90,8 +90,16 @@ export function AdminDashboard() {
         const { hasL, hasH, hasD } = getExamParts(c.noiDungSh, c.hang);
 
         if (key === "lythuyet" && !hasL) return;
-        if (key === "hinh" && !hasH) return;
-        if (key === "duong" && !hasD) return;
+        if (key === "hinh") {
+          if (!hasH) return;
+          // Đã rớt Lý thuyết thì không dự thi Hình -> trừ khỏi tổng & số Chờ của Hình
+          if (p.failed && hasL && !p.m2) return;
+        }
+        if (key === "duong") {
+          if (!hasD) return;
+          // Đã rớt Lý thuyết hoặc rớt Hình thì không dự thi Đường trường -> trừ khỏi tổng & số Chờ
+          if (p.failed && ((hasL && !p.m2) || (hasH && !p.m3))) return;
+        }
 
         eligible++;
 
