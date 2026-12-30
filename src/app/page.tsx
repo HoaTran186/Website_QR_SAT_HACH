@@ -46,10 +46,29 @@ function ScanPageContent() {
   const [searchInput, setSearchInput] = useState<string>("");
   const [selectedCccd, setSelectedCccd] = useState<string | null>(null);
   const [activeMon, setActiveMon] = useState<SubjectNumber>(2);
+  const [paidAlert, setPaidAlert] = useState<{
+    sbd: string;
+    name: string;
+    subjectLabel: string;
+    amount: string;
+    isFinalPass: boolean;
+  } | null>(null);
 
   const searchBoxRef = useRef<HTMLDivElement>(null);
   const cardsContainerRef = useRef<HTMLDivElement>(null);
   const qrPanelRef = useRef<HTMLDivElement>(null);
+  const paidAlertRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!paidAlert) return;
+    if (paidAlertRef.current) {
+      animatePop(paidAlertRef.current, { duration: 300, fromScale: 0.9 });
+    }
+    const timer = setTimeout(() => {
+      setPaidAlert(null);
+    }, 1000);
+    return () => clearTimeout(timer);
+  }, [paidAlert]);
 
   useEffect(() => {
     if (selectedCccd && cardsContainerRef.current) {
@@ -110,8 +129,19 @@ function ScanPageContent() {
 
   const handleConfirm = () => {
     if (!selectedCccd) return;
-    const nextMon = confirmScan(selectedCccd, activeMon);
-    if (nextMon) setActiveMon(nextMon);
+    const cand = byCccd.get(selectedCccd);
+    const qrEntry = qrData[activeMon].get(selectedCccd);
+    confirmScan(selectedCccd, activeMon);
+    if (qrPanelRef.current) {
+      animatePop(qrPanelRef.current, { duration: 320, fromScale: 0.96 });
+    }
+    setPaidAlert({
+      sbd: cand?.sbd || "---",
+      name: cand?.name || "",
+      subjectLabel: getSubjectLabel(activeMon),
+      amount: qrEntry?.amount || "",
+      isFinalPass: activeMon === 4,
+    });
   };
 
   const handleUndo = () => {
@@ -441,7 +471,7 @@ function ScanPageContent() {
                 </span>
               </div>
 
-              <div className="inline-flex items-center justify-center bg-white border border-slate-200 rounded-xl p-3 min-w-[215px] min-h-[215px] shadow-sm">
+              <div className="inline-flex items-center justify-center bg-white border border-slate-200 rounded-xl p-3 min-w-[215px] min-h-[215px] shadow-sm relative overflow-hidden">
                 {selectedProgress.absent ? (
                   <div className="text-sm text-amber-800 font-semibold px-4 flex flex-col items-center gap-2 max-w-[240px]">
                     <Lock className="w-9 h-9 text-amber-500" />
@@ -453,8 +483,30 @@ function ScanPageContent() {
                   <div className="text-sm text-amber-700 font-semibold px-4 flex flex-col items-center gap-2">
                     <Lock className="w-8 h-8 text-amber-500" />
                     <span>
-                      Vui lòng quét xong Môn {activeBlockingMon} trước để mở khóa Môn {activeMon}.
+                      Vui lòng quét xong {getSubjectLabel(activeBlockingMon)} trước để mở khóa{" "}
+                      {getSubjectLabel(activeMon)}.
                     </span>
+                  </div>
+                ) : isCurrentMonDone ? (
+                  <div className="flex flex-col items-center justify-center gap-2 px-4 py-3 text-center bg-green-50/80 border-2 border-green-400 rounded-xl w-[215px] h-[215px]">
+                    <div className="w-14 h-14 rounded-full bg-green-100 text-green-700 flex items-center justify-center shadow-xs">
+                      <CheckCircle2 className="w-9 h-9" />
+                    </div>
+                    <div className="text-base font-extrabold text-green-800 tracking-wide">
+                      ĐÃ THANH TOÁN
+                    </div>
+                    <div className="text-xs font-bold text-green-700">
+                      {getSubjectLabel(activeMon)}
+                      {activeQrEntry?.amount ? ` · ${activeQrEntry.amount}đ` : ""}
+                    </div>
+                    {selectedProgress[`m${activeMon}`] && (
+                      <div className="text-[11px] font-semibold text-green-700/80 bg-white/80 px-2.5 py-0.5 rounded-full border border-green-200">
+                        Lúc {formatTime(selectedProgress[`m${activeMon}`])}
+                      </div>
+                    )}
+                    <div className="text-[10px] text-slate-500 mt-0.5">
+                      Nhấn tab môn tiếp theo hoặc tra cứu lại
+                    </div>
                   </div>
                 ) : activeQrEntry?.qrDataUrl ? (
                   // eslint-disable-next-line @next/next/no-img-element
@@ -574,6 +626,44 @@ function ScanPageContent() {
             <span className="px-3 py-1 rounded-full bg-green-50 text-green-800 border border-green-200">
               3. Xác nhận quét mã GPLX → ĐÃ THI ĐẠT
             </span>
+          </div>
+        </div>
+      )}
+
+      {/* SweetAlert2-style Center Screen Payment Confirmed Alert (auto-closes in 1s) */}
+      {paidAlert && (
+        <div
+          onClick={() => setPaidAlert(null)}
+          className="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-[2px] flex items-center justify-center p-4"
+        >
+          <div
+            ref={paidAlertRef}
+            onClick={(e) => e.stopPropagation()}
+            className="bg-white rounded-2xl shadow-2xl w-full max-w-[340px] px-7 py-8 text-center space-y-4"
+          >
+            <div className="w-20 h-20 mx-auto rounded-full border-4 border-emerald-200 bg-emerald-50/40 flex items-center justify-center">
+              <svg
+                className="w-10 h-10 text-emerald-500"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="3"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
+                <polyline points="20 6 9 17 4 12" />
+              </svg>
+            </div>
+
+            <div className="space-y-1">
+              <h3 className="text-2xl font-bold text-slate-700">
+                Đã thanh toán!
+              </h3>
+              <p className="text-sm text-slate-500">
+                SBD <strong>{paidAlert.sbd}</strong> · {paidAlert.subjectLabel}
+                {paidAlert.isFinalPass ? " (Đạt)" : ""}
+              </p>
+            </div>
           </div>
         </div>
       )}

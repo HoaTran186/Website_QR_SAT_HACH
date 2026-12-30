@@ -13,12 +13,45 @@ import { animateEntrance } from "@/lib/animations";
 export default function DanhSachPage() {
   const router = useRouter();
   const { isAdmin } = useAuth();
-  const { candidates, allClasses, qrData, progress, stats, toggleAbsent } = useExam();
+  const {
+    candidates,
+    allClasses,
+    qrData,
+    progress,
+    stats,
+    confirmScan,
+    undoScan,
+    toggleAbsent,
+  } = useExam();
+
+  const handleAdminTogglePayment = (
+    e: React.MouseEvent,
+    cccd: string,
+    mon: SubjectNumber,
+    isPaid: boolean
+  ) => {
+    e.stopPropagation();
+    if (isPaid) {
+      undoScan(cccd, mon);
+    } else {
+      confirmScan(cccd, mon);
+    }
+  };
+
+  type StatusFilter =
+    | "all"
+    | "passed"
+    | "failed"
+    | "absent"
+    | "pending"
+    | "unpaid_hinh"
+    | "paid_hinh"
+    | "unpaid_duong"
+    | "paid_duong"
+    | "unpaid_gplx";
 
   const [filterText, setFilterText] = useState<string>("");
-  const [filterStatus, setFilterStatus] = useState<
-    "all" | "passed" | "failed" | "absent" | "pending"
-  >("all");
+  const [filterStatus, setFilterStatus] = useState<StatusFilter>("all");
   const [filterClass, setFilterClass] = useState<string>("all");
   const [filterTeacherGroup, setFilterTeacherGroup] = useState<string>("all");
   const [currentPage, setCurrentPage] = useState<number>(1);
@@ -52,6 +85,20 @@ export default function DanhSachPage() {
       if (filterStatus === "failed" && (!p.failed || p.absent)) return false;
       if (filterStatus === "absent" && !p.absent) return false;
       if (filterStatus === "pending" && (p.passed || p.failed || p.absent)) return false;
+      if (filterStatus === "unpaid_hinh" && (p.m2 || p.absent || !qrData[2].has(c.cccd))) {
+        return false;
+      }
+      if (filterStatus === "paid_hinh" && !p.m2) return false;
+      if (
+        filterStatus === "unpaid_duong" &&
+        (isMotoClass(c.hang) || p.m3 || p.absent || !qrData[3].has(c.cccd))
+      ) {
+        return false;
+      }
+      if (filterStatus === "paid_duong" && (isMotoClass(c.hang) || !p.m3)) return false;
+      if (filterStatus === "unpaid_gplx" && (p.m4 || p.absent || !qrData[4].has(c.cccd))) {
+        return false;
+      }
       if (filterClass !== "all" && c.hang !== filterClass) return false;
       if (filterTeacherGroup !== "all" && (c.teacherGroup || "").trim() !== filterTeacherGroup) {
         return false;
@@ -66,7 +113,7 @@ export default function DanhSachPage() {
       }
       return true;
     });
-  }, [candidates, progress, filterText, filterStatus, filterClass, filterTeacherGroup]);
+  }, [candidates, progress, qrData, filterText, filterStatus, filterClass, filterTeacherGroup]);
 
   useEffect(() => {
     setCurrentPage(1);
@@ -150,7 +197,9 @@ export default function DanhSachPage() {
           <div>
             <h2 className="text-base font-bold text-slate-900">Danh sách thí sinh</h2>
             <p className="text-xs text-slate-500">
-              Bấm vào bất kỳ dòng nào để mở nhanh mã QR thanh toán của thí sinh đó
+              {isAdmin
+                ? "Admin: Bấm trực tiếp vào ô Hình / Đường trường / Phí GPLX để cập nhật hoặc hủy trạng thái thanh toán"
+                : "Bấm vào bất kỳ dòng nào để mở nhanh mã QR thanh toán của thí sinh đó"}
             </p>
           </div>
           <span className="text-sm font-semibold text-slate-600">
@@ -169,18 +218,23 @@ export default function DanhSachPage() {
           <div className="grid grid-cols-2 sm:flex gap-2">
             <select
               value={filterStatus}
-              onChange={(e) =>
-                setFilterStatus(
-                  e.target.value as "all" | "passed" | "failed" | "absent" | "pending"
-                )
-              }
+              onChange={(e) => setFilterStatus(e.target.value as StatusFilter)}
               className="px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white"
             >
               <option value="all">Tất cả trạng thái</option>
-              <option value="passed">Đã thi đạt</option>
-              <option value="failed">Thi trượt (Không đạt)</option>
-              <option value="absent">Vắng thi</option>
-              <option value="pending">Đang thi</option>
+              <optgroup label="Kết quả sát hạch">
+                <option value="passed">Đã thi đạt</option>
+                <option value="failed">Thi trượt (Không đạt)</option>
+                <option value="absent">Vắng thi</option>
+                <option value="pending">Đang thi</option>
+              </optgroup>
+              <optgroup label="Trạng thái lệ phí">
+                <option value="unpaid_hinh">Chưa đóng tiền Hình</option>
+                <option value="paid_hinh">Đã đóng tiền Hình</option>
+                <option value="unpaid_duong">Chưa đóng tiền Đường trường</option>
+                <option value="paid_duong">Đã đóng tiền Đường trường</option>
+                <option value="unpaid_gplx">Chưa đóng Phí cấp GPLX</option>
+              </optgroup>
             </select>
             <select
               value={filterClass}
@@ -283,7 +337,24 @@ export default function DanhSachPage() {
                       if (m === 3 && isMotoClass(c.hang)) return null;
                       const ts = p[`m${m}`];
                       const hasQr = qrData[m].has(c.cccd);
-                      if (!ts && !hasQr) return null;
+                      if (!ts && !hasQr && !isAdmin) return null;
+                      const label = m === 2 ? "Hình" : m === 3 ? "Đường" : "GPLX";
+                      if (isAdmin && !p.absent) {
+                        return (
+                          <button
+                            key={m}
+                            type="button"
+                            onClick={(e) => handleAdminTogglePayment(e, c.cccd, m, Boolean(ts))}
+                            className={`px-2 py-0.5 rounded-full text-[11px] font-bold border transition cursor-pointer ${
+                              ts
+                                ? "bg-green-100 border-green-300 text-green-800 hover:bg-green-200"
+                                : "bg-white border-slate-300 text-slate-700 hover:border-sky-500 hover:text-sky-700"
+                            }`}
+                          >
+                            {label}: {ts ? `✓ ${formatTime(ts)}` : "Chờ TT"}
+                          </button>
+                        );
+                      }
                       return (
                         <span
                           key={m}
@@ -293,7 +364,7 @@ export default function DanhSachPage() {
                               : "bg-white border border-slate-200 text-slate-600"
                           }`}
                         >
-                          M{m}: {ts ? `✓ ${formatTime(ts)}` : "Chờ quét"}
+                          {label}: {ts ? `✓ ${formatTime(ts)}` : "Chờ quét"}
                         </span>
                       );
                     })}
@@ -369,7 +440,26 @@ export default function DanhSachPage() {
                         const hasQr = qrData[m].has(c.cccd);
                         return (
                           <td key={m} className="py-2 px-2 text-center whitespace-nowrap">
-                            {ts ? (
+                            {isAdmin && !p.absent ? (
+                              <button
+                                type="button"
+                                onClick={(e) => handleAdminTogglePayment(e, c.cccd, m, Boolean(ts))}
+                                title={
+                                  ts
+                                    ? "Bấm để hủy trạng thái đã thanh toán"
+                                    : "Bấm để xác nhận đã thanh toán"
+                                }
+                                className={`px-2 py-0.5 rounded-full text-xs font-bold border transition cursor-pointer ${
+                                  ts
+                                    ? "bg-green-100 border-green-300 text-green-800 hover:bg-green-200"
+                                    : hasQr
+                                    ? "bg-slate-100 border-slate-200 text-slate-700 hover:bg-sky-50 hover:border-sky-400 hover:text-sky-700"
+                                    : "bg-white border-dashed border-slate-300 text-slate-400 hover:border-sky-400 hover:text-sky-700"
+                                }`}
+                              >
+                                {ts ? `✓ ${formatTime(ts)}` : hasQr ? "Chờ quét" : "Cập nhật"}
+                              </button>
+                            ) : ts ? (
                               <span className="px-2 py-0.5 rounded-full text-xs font-bold bg-green-100 text-green-800">
                                 ✓ {formatTime(ts)}
                               </span>
