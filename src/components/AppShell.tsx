@@ -10,6 +10,7 @@ import {
   FolderUp,
   Loader2,
   LogOut,
+  Menu,
   Moon,
   Plus,
   QrCode,
@@ -17,6 +18,7 @@ import {
   Users,
   Volume2,
   VolumeX,
+  X,
 } from "lucide-react";
 import { useExam } from "@/context/ExamContext";
 import { useAuth } from "@/context/AuthContext";
@@ -37,6 +39,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const mainRef = useRef<HTMLElement>(null);
   const [darkMode, setDarkMode] = useState<boolean>(false);
   const [soundOn, setSoundOn] = useState<boolean>(true);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState<boolean>(false);
+
+  useEffect(() => {
+    setMobileMenuOpen(false);
+    if (mainRef.current) {
+      animateEntrance(mainRef.current, { duration: 420, y: 10, delayStep: 0 });
+    }
+  }, [pathname]);
 
   useEffect(() => {
     const savedDark = localStorage.getItem("qr_sathach_dark_mode") === "true";
@@ -145,7 +155,18 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               </div>
             </div>
 
-            <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
+            {/* Mobile Hamburger Menu Button (< md) */}
+            <button
+              type="button"
+              onClick={() => setMobileMenuOpen((v) => !v)}
+              aria-label="Mở menu"
+              className="md:hidden p-2 rounded-xl bg-white/15 hover:bg-white/25 border border-white/25 text-white transition cursor-pointer shrink-0"
+            >
+              {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+            </button>
+
+            {/* Desktop Action Toolbar (>= md) */}
+            <div className="hidden md:flex flex-wrap items-center gap-2">
               {isAdmin && savedExams.length > 0 && (
                 <select
                   value={savedExams.some((s) => s.examId === examId) ? examId : ""}
@@ -222,8 +243,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             </div>
           </div>
 
-          {/* Pill Navigation Tabs */}
-          <nav className="flex gap-2 mt-2.5 pt-2.5 border-t border-white/15 overflow-x-auto pb-0.5">
+          {/* Desktop Pill Navigation Tabs (>= md) */}
+          <nav className="hidden md:flex gap-2 mt-2.5 pt-2.5 border-t border-white/15 overflow-x-auto pb-0.5">
             {(isAdmin
               ? [
                   { href: "/", label: "Dashboard", icon: BarChart3 },
@@ -253,6 +274,123 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               }
             )}
           </nav>
+
+          {/* Mobile Collapsible Menu Drawer (< md) */}
+          {mobileMenuOpen && (
+            <div className="md:hidden mt-3 pt-3 border-t border-white/15 space-y-3 pb-1">
+              <div className="flex flex-col gap-1.5">
+                {(isAdmin
+                  ? [
+                      { href: "/", label: "Dashboard", icon: BarChart3 },
+                      { href: "/danh-sach", label: "Danh sách & Thống kê", icon: Users },
+                      { href: "/admin", label: "Nạp dữ liệu & User", icon: FolderUp },
+                    ]
+                  : [
+                      { href: "/", label: "Tra cứu & Quét QR", icon: QrCode },
+                      { href: "/danh-sach", label: "Danh sách & Thống kê", icon: Users },
+                    ]
+                ).map(({ href, label, icon: Icon }) => {
+                  const active = pathname === href;
+                  return (
+                    <Link
+                      key={href}
+                      href={href}
+                      onClick={() => setMobileMenuOpen(false)}
+                      className={`px-3.5 py-2.5 rounded-xl text-sm font-bold flex items-center gap-2.5 transition ${
+                        active
+                          ? "bg-white text-sky-950 shadow-sm"
+                          : "bg-white/10 text-sky-50 hover:bg-white/20"
+                      }`}
+                    >
+                      <Icon className="w-4 h-4" />
+                      {label}
+                    </Link>
+                  );
+                })}
+              </div>
+
+              {isAdmin && savedExams.length > 0 && (
+                <select
+                  value={savedExams.some((s) => s.examId === examId) ? examId : ""}
+                  onChange={(e) => {
+                    handleSelectExam(e.target.value);
+                    setMobileMenuOpen(false);
+                  }}
+                  className="w-full px-3 py-2 rounded-xl text-sm font-semibold bg-white text-slate-900 border border-white/30"
+                >
+                  <option value="" disabled>
+                    -- Chọn kỳ sát hạch --
+                  </option>
+                  {savedExams.map((s) => (
+                    <option key={s.examId} value={s.examId}>
+                      {s.examId} {s.examDate ? `(${s.examDate})` : ""} — {s.candidateCount} TS
+                    </option>
+                  ))}
+                </select>
+              )}
+
+              {isAdmin && (
+                <div className="grid grid-cols-2 gap-2">
+                  <button
+                    onClick={() => {
+                      handleCreateNewExam();
+                      setMobileMenuOpen(false);
+                      router.push("/admin");
+                    }}
+                    className="py-2 px-3 rounded-xl text-xs font-bold bg-emerald-500 hover:bg-emerald-600 text-white inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                  >
+                    <Plus className="w-4 h-4" />
+                    Kỳ mới
+                  </button>
+                  <button
+                    onClick={() => {
+                      handleExportExcel();
+                      setMobileMenuOpen(false);
+                    }}
+                    disabled={candidates.length === 0}
+                    className="py-2 px-3 rounded-xl text-xs font-bold bg-white/15 hover:bg-white/25 border border-white/25 text-white disabled:opacity-40 inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                  >
+                    <Download className="w-4 h-4" />
+                    Xuất Excel
+                  </button>
+                </div>
+              )}
+
+              <div className="flex items-center gap-2 pt-1 border-t border-white/15">
+                <button
+                  type="button"
+                  onClick={toggleSound}
+                  className="flex-1 py-2 px-3 rounded-xl bg-white/15 hover:bg-white/25 border border-white/25 text-white text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                >
+                  {soundOn ? <Volume2 className="w-4 h-4" /> : <VolumeX className="w-4 h-4 text-slate-300" />}
+                  {soundOn ? "Âm thanh" : "Đã tắt tiếng"}
+                </button>
+                <button
+                  type="button"
+                  onClick={toggleDarkMode}
+                  className="flex-1 py-2 px-3 rounded-xl bg-white/15 hover:bg-white/25 border border-white/25 text-white text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                >
+                  {darkMode ? <Sun className="w-4 h-4 text-amber-300" /> : <Moon className="w-4 h-4" />}
+                  {darkMode ? "Sáng" : "Tối"}
+                </button>
+                <button
+                  onClick={() => {
+                    setMobileMenuOpen(false);
+                    logoutAdmin();
+                    router.push("/");
+                  }}
+                  className={`flex-1 py-2 px-3 rounded-xl text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer ${
+                    isAdmin
+                      ? "bg-amber-500 hover:bg-amber-600 text-white"
+                      : "bg-red-500/80 hover:bg-red-600 text-white"
+                  }`}
+                >
+                  <LogOut className="w-4 h-4" />
+                  {isAdmin ? "Thoát Admin" : "Đăng xuất"}
+                </button>
+              </div>
+            </div>
+          )}
         </div>
       </header>
 

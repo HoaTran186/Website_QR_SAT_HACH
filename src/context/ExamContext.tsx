@@ -90,7 +90,7 @@ interface ExamContextValue {
   handleCreateNewExam: () => void;
   confirmScan: (cccd: string, mon: SubjectNumber) => SubjectNumber | null;
   undoScan: (cccd: string, mon: SubjectNumber) => void;
-  markFailed: (cccd: string, mon: SubjectNumber) => void;
+  markFailed: (cccd: string, mon: SubjectNumber, customReason?: string) => void;
   undoFailed: (cccd: string) => void;
   toggleAbsent: (cccd: string, isAbsent: boolean) => void;
   handleExportExcel: () => void;
@@ -746,18 +746,19 @@ export function ExamProvider({ children }: { children: React.ReactNode }) {
   );
 
   const markFailed = useCallback(
-    (cccd: string, mon: SubjectNumber) => {
+    (cccd: string, mon: SubjectNumber, customReason?: string) => {
       const current = progress[cccd] || { ...EMPTY_PROGRESS };
+      const reason = customReason || `Trượt Môn ${mon}`;
       const updated: CandidateProgress = {
         ...current,
         passed: false,
         failed: true,
         failedAt: Date.now(),
-        failedReason: `Trượt Môn ${mon}`,
+        failedReason: reason,
       };
       saveProgress({ ...progress, [cccd]: updated });
       cloudUpdateProgress(examId, cccd, updated);
-      showToast(`Đã cập nhật thí sinh THI TRƯỢT (Môn ${mon})`, "error");
+      showToast(`Đã cập nhật thí sinh THI TRƯỢT (${reason})`, "error");
     },
     [examId, progress, saveProgress, showToast]
   );

@@ -1,6 +1,7 @@
 "use client";
 
 import React, { Suspense, useCallback, useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import {
@@ -20,7 +21,7 @@ import {
   XCircle,
 } from "lucide-react";
 import type { Candidate, SubjectNumber } from "@/types/exam";
-import { formatTime, getSubjectLabel, getSubjectsForClass } from "@/lib/parsers";
+import { formatTime, getSubjectLabel, getSubjectsForClass, isMotoClass } from "@/lib/parsers";
 import { EMPTY_PROGRESS, useExam } from "@/context/ExamContext";
 import { useAuth } from "@/context/AuthContext";
 import { AdminDashboard } from "@/components/AdminDashboard";
@@ -54,11 +55,25 @@ function ScanPageContent() {
     amount: string;
     isFinalPass: boolean;
   } | null>(null);
+  const [failConfirm, setFailConfirm] = useState<{
+    cccd: string;
+    sbd: string;
+    name: string;
+    mon: SubjectNumber;
+    reason: string;
+  } | null>(null);
 
   const searchBoxRef = useRef<HTMLDivElement>(null);
   const cardsContainerRef = useRef<HTMLDivElement>(null);
   const qrPanelRef = useRef<HTMLDivElement>(null);
   const paidAlertRef = useRef<HTMLDivElement>(null);
+  const failConfirmRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (failConfirm && failConfirmRef.current) {
+      animatePop(failConfirmRef.current, { duration: 280, fromScale: 0.92 });
+    }
+  }, [failConfirm]);
 
   useEffect(() => {
     if (!paidAlert) return;
@@ -587,17 +602,31 @@ function ScanPageContent() {
                   Hủy trạng thái trượt
                 </button>
               ) : (
-                !selectedProgress.passed && !selectedProgress.absent && (
+                !selectedProgress.passed && !selectedProgress.absent && !isCurrentMonDone && (
                   <button
                     onClick={() => {
                       if (!selectedCccd) return;
-                      if (
-                        confirm(
-                          `Xác nhận cập nhật thí sinh "${selectedCandidate.name}" THI TRƯỢT ở ${getSubjectLabel(activeMon)}?`
-                        )
-                      ) {
-                        markFailed(selectedCccd, activeMon);
-                      }
+                      const moto = isMotoClass(selectedCandidate.hang);
+                      const failStage =
+                        activeMon === 2
+                          ? isCurrentMonDone
+                            ? "Hình"
+                            : "Lý thuyết"
+                          : activeMon === 3
+                          ? isCurrentMonDone
+                            ? "Đường trường"
+                            : "Hình"
+                          : moto
+                          ? "Hình"
+                          : "Đường trường";
+                      const reason = `Trượt ${failStage}`;
+                      setFailConfirm({
+                        cccd: selectedCccd,
+                        sbd: selectedCandidate.sbd,
+                        name: selectedCandidate.name,
+                        mon: activeMon,
+                        reason,
+                      });
                     }}
                     className="btn-60fps px-4 py-2.5 rounded-xl border-2 border-red-200 bg-red-50 hover:bg-red-100 text-red-700 font-bold text-sm inline-flex items-center gap-1.5 cursor-pointer"
                   >
@@ -636,42 +665,102 @@ function ScanPageContent() {
       )}
 
       {/* SweetAlert2-style Center Screen Payment Confirmed Alert (auto-closes in 1s) */}
-      {paidAlert && (
-        <div
-          onClick={() => setPaidAlert(null)}
-          className="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-[2px] flex items-center justify-center p-4"
-        >
+      {paidAlert &&
+        typeof document !== "undefined" &&
+        createPortal(
           <div
-            ref={paidAlertRef}
-            onClick={(e) => e.stopPropagation()}
-            className="bg-white rounded-2xl shadow-2xl w-full max-w-[340px] px-7 py-8 text-center space-y-4"
+            onClick={() => setPaidAlert(null)}
+            className="fixed inset-0 z-[9999] bg-slate-900/50 backdrop-blur-[2px] flex items-center justify-center p-4"
           >
-            <div className="w-20 h-20 mx-auto rounded-full border-4 border-emerald-200 bg-emerald-50/40 flex items-center justify-center">
-              <svg
-                className="w-10 h-10 text-emerald-500"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="3"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              >
-                <polyline points="20 6 9 17 4 12" />
-              </svg>
-            </div>
+            <div
+              ref={paidAlertRef}
+              onClick={(e) => e.stopPropagation()}
+              className="bg-white rounded-2xl shadow-2xl w-full max-w-[340px] px-7 py-8 text-center space-y-4"
+            >
+              <div className="w-20 h-20 mx-auto rounded-full border-4 border-emerald-200 bg-emerald-50/40 flex items-center justify-center">
+                <svg
+                  className="w-10 h-10 text-emerald-500"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="3"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                >
+                  <polyline points="20 6 9 17 4 12" />
+                </svg>
+              </div>
 
-            <div className="space-y-1">
-              <h3 className="text-2xl font-bold text-slate-700">
-                Đã thanh toán!
-              </h3>
-              <p className="text-sm text-slate-500">
-                SBD <strong>{paidAlert.sbd}</strong> · {paidAlert.subjectLabel}
-                {paidAlert.isFinalPass ? " (Đạt)" : ""}
-              </p>
+              <div className="space-y-1">
+                <h3 className="text-2xl font-bold text-slate-700">
+                  Đã thanh toán!
+                </h3>
+                <p className="text-sm text-slate-500">
+                  SBD <strong>{paidAlert.sbd}</strong> · {paidAlert.subjectLabel}
+                  {paidAlert.isFinalPass ? " (Đạt)" : ""}
+                </p>
+              </div>
             </div>
-          </div>
-        </div>
-      )}
+          </div>,
+          document.body
+        )}
+
+      {/* SweetAlert2-style Fail Confirmation Modal */}
+      {failConfirm &&
+        typeof document !== "undefined" &&
+        createPortal(
+          <div
+            onClick={() => setFailConfirm(null)}
+            className="fixed inset-0 z-[9999] bg-slate-900/55 backdrop-blur-[2px] flex items-center justify-center p-4"
+          >
+            <div
+              ref={failConfirmRef}
+              onClick={(e) => e.stopPropagation()}
+              className="bg-white rounded-2xl shadow-2xl w-full max-w-[380px] px-7 py-7 text-center space-y-5"
+            >
+              <div className="w-20 h-20 mx-auto rounded-full border-4 border-amber-200 bg-amber-50/50 flex items-center justify-center">
+                <span className="text-4xl font-black text-amber-500 leading-none">!</span>
+              </div>
+
+              <div className="space-y-1.5">
+                <h3 className="text-xl font-bold text-slate-800">
+                  Xác nhận {failConfirm.reason}?
+                </h3>
+                <p className="text-sm text-slate-500">
+                  Thí sinh{" "}
+                  <strong className="text-slate-900">
+                    SBD {failConfirm.sbd} — {failConfirm.name}
+                  </strong>{" "}
+                  sẽ được cập nhật trạng thái{" "}
+                  <strong className="text-red-600">{failConfirm.reason.toUpperCase()}</strong> và dừng
+                  sát hạch.
+                </p>
+              </div>
+
+              <div className="flex items-center justify-center gap-2.5 pt-1">
+                <button
+                  type="button"
+                  onClick={() => {
+                    markFailed(failConfirm.cccd, failConfirm.mon, failConfirm.reason);
+                    playErrorSound();
+                    setFailConfirm(null);
+                  }}
+                  className="btn-60fps flex-1 py-2.5 px-4 rounded-xl bg-gradient-to-b from-red-500 to-red-600 hover:from-red-500 hover:to-red-700 text-white font-bold text-sm cursor-pointer"
+                >
+                  Xác nhận trượt
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setFailConfirm(null)}
+                  className="btn-60fps flex-1 py-2.5 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-sm cursor-pointer"
+                >
+                  Hủy
+                </button>
+              </div>
+            </div>
+          </div>,
+          document.body
+        )}
     </section>
   );
 }
