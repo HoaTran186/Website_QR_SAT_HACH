@@ -25,6 +25,7 @@ import { EMPTY_PROGRESS, useExam } from "@/context/ExamContext";
 import { useAuth } from "@/context/AuthContext";
 import { AdminDashboard } from "@/components/AdminDashboard";
 import { animateEntrance, animatePop, animateShake } from "@/lib/animations";
+import { playErrorSound, playSuccessSound } from "@/lib/sound";
 
 function ScanPageContent() {
   const searchParams = useSearchParams();
@@ -92,6 +93,7 @@ function ScanPageContent() {
         if (!silent) {
           showToast("Không tìm thấy thí sinh với Số báo danh / CCCD này!", "error");
           animateShake(searchBoxRef.current);
+          playErrorSound();
         }
         return;
       }
@@ -132,6 +134,7 @@ function ScanPageContent() {
     const cand = byCccd.get(selectedCccd);
     const qrEntry = qrData[activeMon].get(selectedCccd);
     confirmScan(selectedCccd, activeMon);
+    playSuccessSound();
     if (qrPanelRef.current) {
       animatePop(qrPanelRef.current, { duration: 320, fromScale: 0.96 });
     }
@@ -407,10 +410,12 @@ function ScanPageContent() {
                       key={mon}
                       onClick={() => {
                         if (selectedProgress.absent) {
+                          playErrorSound();
                           showToast("Thí sinh đã được đánh dấu VẮNG THI — toàn bộ mã QR đã bị khóa!", "error");
                           return;
                         }
                         if (blockedBy) {
+                          playErrorSound();
                           showToast(
                             `Chưa quét ${getSubjectLabel(blockedBy)}! Vui lòng quét theo đúng thứ tự.`,
                             "error"
@@ -471,7 +476,7 @@ function ScanPageContent() {
                 </span>
               </div>
 
-              <div className="inline-flex items-center justify-center bg-white border border-slate-200 rounded-xl p-3 min-w-[215px] min-h-[215px] shadow-sm relative overflow-hidden">
+              <div className="qr-white-box inline-flex items-center justify-center bg-white border border-slate-200 rounded-xl p-3 min-w-[215px] min-h-[215px] shadow-sm relative overflow-hidden">
                 {selectedProgress.absent ? (
                   <div className="text-sm text-amber-800 font-semibold px-4 flex flex-col items-center gap-2 max-w-[240px]">
                     <Lock className="w-9 h-9 text-amber-500" />

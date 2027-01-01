@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import { AuthProvider } from "@/context/AuthContext";
 import { ExamProvider } from "@/context/ExamContext";
@@ -8,6 +8,18 @@ export const metadata: Metadata = {
   title: "QR Sát Hạch GPLX — Trung Tâm Sông Tiền",
   description:
     "Hệ thống tra cứu Số báo danh và quét mã QR thanh toán sát hạch GPLX — Trung tâm Đào tạo & Sát hạch Lái xe Sông Tiền",
+  manifest: "/manifest.json",
+  appleWebApp: {
+    capable: true,
+    statusBarStyle: "black-translucent",
+    title: "QR Sông Tiền",
+  },
+};
+
+export const viewport: Viewport = {
+  themeColor: "#0b2f5e",
+  width: "device-width",
+  initialScale: 1,
 };
 
 export default function RootLayout({

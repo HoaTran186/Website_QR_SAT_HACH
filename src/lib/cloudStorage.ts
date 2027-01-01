@@ -391,6 +391,15 @@ export async function cloudResetExamProgress(examId: string): Promise<void> {
   if (error) console.warn("cloudResetExamProgress error:", error);
 }
 
+export async function cloudSetActiveExam(examId: string): Promise<void> {
+  if (!isSupabaseConfigured || !supabase || !examId || examId === "default") return;
+  const { error } = await supabase
+    .from("qr_sh_exams")
+    .update({ updated_at: new Date().toISOString() })
+    .eq("exam_id", examId);
+  if (error) console.warn("cloudSetActiveExam error:", error);
+}
+
 export async function cloudDeleteExam(examId: string): Promise<void> {
   if (!isSupabaseConfigured || !supabase) return;
   const { error } = await supabase

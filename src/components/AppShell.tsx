@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useRef } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
@@ -10,13 +10,18 @@ import {
   FolderUp,
   Loader2,
   LogOut,
+  Moon,
   Plus,
   QrCode,
+  Sun,
   Users,
+  Volume2,
+  VolumeX,
 } from "lucide-react";
 import { useExam } from "@/context/ExamContext";
 import { useAuth } from "@/context/AuthContext";
 import { animateEntrance } from "@/lib/animations";
+import { isSoundEnabled, setSoundEnabled } from "@/lib/sound";
 
 const NAV_ITEMS = [
   { href: "/", label: "Tra cứu & Quét QR", icon: QrCode },
@@ -30,6 +35,36 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const { isAdmin, openLoginModal, logoutAdmin } = useAuth();
   const logoClicksRef = useRef<{ count: number; last: number }>({ count: 0, last: 0 });
   const mainRef = useRef<HTMLElement>(null);
+  const [darkMode, setDarkMode] = useState<boolean>(false);
+  const [soundOn, setSoundOn] = useState<boolean>(true);
+
+  useEffect(() => {
+    const savedDark = localStorage.getItem("qr_sathach_dark_mode") === "true";
+    setDarkMode(savedDark);
+    document.documentElement.classList.toggle("dark", savedDark);
+    setSoundOn(isSoundEnabled());
+  }, []);
+
+  const toggleDarkMode = () => {
+    setDarkMode((prev) => {
+      const next = !prev;
+      document.documentElement.classList.toggle("dark", next);
+      try {
+        localStorage.setItem("qr_sathach_dark_mode", String(next));
+      } catch {
+        // ignore
+      }
+      return next;
+    });
+  };
+
+  const toggleSound = () => {
+    setSoundOn((prev) => {
+      const next = !prev;
+      setSoundEnabled(next);
+      return next;
+    });
+  };
 
   useEffect(() => {
     if (mainRef.current) {
@@ -111,12 +146,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             </div>
 
             <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
-              {savedExams.length > 0 && (
+              {isAdmin && savedExams.length > 0 && (
                 <select
                   value={savedExams.some((s) => s.examId === examId) ? examId : ""}
                   onChange={(e) => handleSelectExam(e.target.value)}
                   className="flex-1 sm:flex-none px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold bg-white text-slate-900 border border-white/30 shadow-xs cursor-pointer sm:max-w-[240px]"
-                  title="Chọn kỳ sát hạch đã lưu"
+                  title="Chọn kỳ sát hạch hiển thị cho toàn hệ thống"
                 >
                   <option value="" disabled>
                     -- Chọn kỳ sát hạch --
@@ -150,6 +185,24 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   </button>
                 </>
               )}
+
+              <button
+                type="button"
+                onClick={toggleSound}
+                title={soundOn ? "Tắt âm thanh phản hồi" : "Bật âm thanh phản hồi"}
+                className="btn-60fps p-1.5 rounded-lg bg-white/15 hover:bg-white/25 border border-white/25 text-white cursor-pointer"
+              >
+                {soundOn ? <Volume2 className="w-4 h-4" /> : <VolumeX className="w-4 h-4 text-slate-300" />}
+              </button>
+
+              <button
+                type="button"
+                onClick={toggleDarkMode}
+                title={darkMode ? "Chuyển sang chế độ Sáng" : "Chuyển sang chế độ Tối"}
+                className="btn-60fps p-1.5 rounded-lg bg-white/15 hover:bg-white/25 border border-white/25 text-white cursor-pointer"
+              >
+                {darkMode ? <Sun className="w-4 h-4 text-amber-300" /> : <Moon className="w-4 h-4" />}
+              </button>
 
               <button
                 onClick={() => {

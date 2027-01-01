@@ -3,7 +3,17 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ChevronLeft, ChevronRight, FolderUp, UserCheck, UserX } from "lucide-react";
+import {
+  ChevronLeft,
+  ChevronRight,
+  Filter,
+  FolderUp,
+  RotateCcw,
+  Search,
+  UserCheck,
+  UserX,
+  X,
+} from "lucide-react";
 import type { SubjectNumber } from "@/types/exam";
 import { formatTime, isMotoClass } from "@/lib/parsers";
 import { EMPTY_PROGRESS, useExam } from "@/context/ExamContext";
@@ -39,19 +49,23 @@ export default function DanhSachPage() {
   };
 
   type StatusFilter =
-    | "all"
+    | "unpaid_any"
+    | "unpaid_hinh"
+    | "unpaid_duong"
+    | "unpaid_gplx"
     | "passed"
     | "failed"
     | "absent"
-    | "pending"
-    | "unpaid_hinh"
-    | "paid_hinh"
-    | "unpaid_duong"
-    | "paid_duong"
-    | "unpaid_gplx";
+    | "pending";
 
   const [filterText, setFilterText] = useState<string>("");
-  const [filterStatus, setFilterStatus] = useState<StatusFilter>("all");
+  const [selectedFilters, setSelectedFilters] = useState<StatusFilter[]>([]);
+
+  const toggleFilterChip = (id: StatusFilter) => {
+    setSelectedFilters((prev) =>
+      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]
+    );
+  };
   const [filterClass, setFilterClass] = useState<string>("all");
   const [filterTeacherGroup, setFilterTeacherGroup] = useState<string>("all");
   const [currentPage, setCurrentPage] = useState<number>(1);
@@ -79,26 +93,51 @@ export default function DanhSachPage() {
 
   const filteredCandidates = useMemo(() => {
     const q = filterText.trim().toLowerCase();
+    const resultFilters = selectedFilters.filter((f) =>
+      ["passed", "failed", "absent", "pending"].includes(f)
+    );
+    const feeFilters = selectedFilters.filter((f) =>
+      ["unpaid_any", "unpaid_hinh", "unpaid_duong", "unpaid_gplx"].includes(f)
+    );
+
     return candidates.filter((c) => {
       const p = progress[c.cccd] || EMPTY_PROGRESS;
-      if (filterStatus === "passed" && (!p.passed || p.failed || p.absent)) return false;
-      if (filterStatus === "failed" && (!p.failed || p.absent)) return false;
-      if (filterStatus === "absent" && !p.absent) return false;
-      if (filterStatus === "pending" && (p.passed || p.failed || p.absent)) return false;
-      if (filterStatus === "unpaid_hinh" && (p.m2 || p.absent || !qrData[2].has(c.cccd))) {
-        return false;
+
+      // Result group (OR within group: e.g. Thi trượt + Vắng thi)
+      if (resultFilters.length > 0) {
+        const matchResult = resultFilters.some((f) => {
+          if (f === "passed") return Boolean(p.passed && !p.failed && !p.absent);
+          if (f === "failed") return Boolean(p.failed && !p.absent);
+          if (f === "absent") return Boolean(p.absent);
+          if (f === "pending") return !p.passed && !p.failed && !p.absent;
+          return false;
+        });
+        if (!matchResult) return false;
       }
-      if (filterStatus === "paid_hinh" && !p.m2) return false;
-      if (
-        filterStatus === "unpaid_duong" &&
-        (isMotoClass(c.hang) || p.m3 || p.absent || !qrData[3].has(c.cccd))
-      ) {
-        return false;
+
+      // Fee group (AND across selected fee filters)
+      for (const f of feeFilters) {
+        if (f === "unpaid_any") {
+          if (p.absent || p.failed) return false;
+          const needM2 = qrData[2].has(c.cccd) && !p.m2;
+          const needM3 = !isMotoClass(c.hang) && qrData[3].has(c.cccd) && !p.m3;
+          const needM4 = qrData[4].has(c.cccd) && !p.m4;
+          if (!needM2 && !needM3 && !needM4) return false;
+        }
+        if (f === "unpaid_hinh" && (p.m2 || p.absent || !qrData[2].has(c.cccd))) {
+          return false;
+        }
+        if (
+          f === "unpaid_duong" &&
+          (isMotoClass(c.hang) || p.m3 || p.absent || !qrData[3].has(c.cccd))
+        ) {
+          return false;
+        }
+        if (f === "unpaid_gplx" && (p.m4 || p.absent || !qrData[4].has(c.cccd))) {
+          return false;
+        }
       }
-      if (filterStatus === "paid_duong" && (isMotoClass(c.hang) || !p.m3)) return false;
-      if (filterStatus === "unpaid_gplx" && (p.m4 || p.absent || !qrData[4].has(c.cccd))) {
-        return false;
-      }
+
       if (filterClass !== "all" && c.hang !== filterClass) return false;
       if (filterTeacherGroup !== "all" && (c.teacherGroup || "").trim() !== filterTeacherGroup) {
         return false;
@@ -113,11 +152,11 @@ export default function DanhSachPage() {
       }
       return true;
     });
-  }, [candidates, progress, qrData, filterText, filterStatus, filterClass, filterTeacherGroup]);
+  }, [candidates, progress, qrData, filterText, selectedFilters, filterClass, filterTeacherGroup]);
 
   useEffect(() => {
     setCurrentPage(1);
-  }, [filterText, filterStatus, filterClass, filterTeacherGroup, pageSize]);
+  }, [filterText, selectedFilters, filterClass, filterTeacherGroup, pageSize]);
 
   const totalPages = Math.max(1, Math.ceil(filteredCandidates.length / pageSize));
   const safePage = Math.min(currentPage, totalPages);
@@ -207,61 +246,127 @@ export default function DanhSachPage() {
           </span>
         </div>
 
-        <div className="flex flex-col sm:flex-row flex-wrap gap-2.5 mb-3.5">
-          <input
-            type="text"
-            value={filterText}
-            onChange={(e) => setFilterText(e.target.value)}
-            placeholder="Lọc theo SBD, họ tên, CCCD, Nhóm GV..."
-            className="w-full sm:w-auto sm:min-w-[240px] px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-sky-600"
-          />
-          <div className="grid grid-cols-2 sm:flex gap-2">
-            <select
-              value={filterStatus}
-              onChange={(e) => setFilterStatus(e.target.value as StatusFilter)}
-              className="px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white"
-            >
-              <option value="all">Tất cả trạng thái</option>
-              <optgroup label="Kết quả sát hạch">
-                <option value="passed">Đã thi đạt</option>
-                <option value="failed">Thi trượt (Không đạt)</option>
-                <option value="absent">Vắng thi</option>
-                <option value="pending">Đang thi</option>
-              </optgroup>
-              <optgroup label="Trạng thái lệ phí">
-                <option value="unpaid_hinh">Chưa đóng tiền Hình</option>
-                <option value="paid_hinh">Đã đóng tiền Hình</option>
-                <option value="unpaid_duong">Chưa đóng tiền Đường trường</option>
-                <option value="paid_duong">Đã đóng tiền Đường trường</option>
-                <option value="unpaid_gplx">Chưa đóng Phí cấp GPLX</option>
-              </optgroup>
-            </select>
-            <select
-              value={filterClass}
-              onChange={(e) => setFilterClass(e.target.value)}
-              className="px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white"
-            >
-              <option value="all">Tất cả hạng GPLX</option>
-              {allClasses.map((cls) => (
-                <option key={cls} value={cls}>
-                  Hạng {cls}
-                </option>
-              ))}
-            </select>
-            {allTeacherGroups.length > 0 && (
+        {/* Modern Filter Toolbar */}
+        <div className="mb-4 p-3.5 rounded-2xl bg-slate-50/90 border border-slate-200/90 space-y-3">
+          {/* Row 1: Search + Class + Teacher Group + Reset */}
+          <div className="flex flex-col md:flex-row gap-2.5 items-stretch md:items-center">
+            <div className="relative flex-1 min-w-[220px]">
+              <Search className="w-4 h-4 text-sky-600 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <input
+                type="text"
+                value={filterText}
+                onChange={(e) => setFilterText(e.target.value)}
+                placeholder="Tìm nhanh theo SBD, họ tên, CCCD, Nhóm GV..."
+                className="w-full pl-9 pr-8 py-2 text-sm font-medium bg-white border border-slate-200 rounded-xl shadow-[0_1px_2px_rgba(0,0,0,0.03)] focus:outline-none focus:border-sky-500 focus:ring-4 focus:ring-sky-500/10 transition"
+              />
+              {filterText && (
+                <button
+                  type="button"
+                  onClick={() => setFilterText("")}
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 cursor-pointer"
+                  title="Xóa từ khóa"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              )}
+            </div>
+
+            <div className="flex flex-wrap sm:flex-nowrap gap-2">
               <select
-                value={filterTeacherGroup}
-                onChange={(e) => setFilterTeacherGroup(e.target.value)}
-                className="col-span-2 sm:col-span-1 px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white sm:max-w-[230px]"
+                value={filterClass}
+                onChange={(e) => setFilterClass(e.target.value)}
+                className="flex-1 sm:flex-none px-3 py-2 text-xs sm:text-sm font-semibold text-slate-700 bg-white border border-slate-200 rounded-xl shadow-[0_1px_2px_rgba(0,0,0,0.03)] focus:outline-none focus:border-sky-500 cursor-pointer"
               >
-                <option value="all">Tất cả Nhóm GV ({allTeacherGroups.length})</option>
-                {allTeacherGroups.map((g) => (
-                  <option key={g} value={g}>
-                    {g}
+                <option value="all">Tất cả hạng GPLX</option>
+                {allClasses.map((cls) => (
+                  <option key={cls} value={cls}>
+                    Hạng {cls}
                   </option>
                 ))}
               </select>
-            )}
+
+              {allTeacherGroups.length > 0 && (
+                <select
+                  value={filterTeacherGroup}
+                  onChange={(e) => setFilterTeacherGroup(e.target.value)}
+                  className="flex-1 sm:flex-none px-3 py-2 text-xs sm:text-sm font-semibold text-slate-700 bg-white border border-slate-200 rounded-xl shadow-[0_1px_2px_rgba(0,0,0,0.03)] focus:outline-none focus:border-sky-500 sm:max-w-[230px] cursor-pointer"
+                >
+                  <option value="all">Tất cả Nhóm GV ({allTeacherGroups.length})</option>
+                  {allTeacherGroups.map((g) => (
+                    <option key={g} value={g}>
+                      {g}
+                    </option>
+                  ))}
+                </select>
+              )}
+
+              {(filterText ||
+                selectedFilters.length > 0 ||
+                filterClass !== "all" ||
+                filterTeacherGroup !== "all") && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setFilterText("");
+                    setSelectedFilters([]);
+                    setFilterClass("all");
+                    setFilterTeacherGroup("all");
+                  }}
+                  className="px-3 py-2 rounded-xl text-xs font-bold text-red-600 bg-red-50 hover:bg-red-100 border border-red-200 inline-flex items-center gap-1 transition cursor-pointer shrink-0"
+                >
+                  <RotateCcw className="w-3.5 h-3.5" />
+                  Xóa lọc
+                </button>
+              )}
+            </div>
+          </div>
+
+          {/* Row 2: Multi-Select Quick-Filter Pill Chips */}
+          <div className="flex items-center gap-1.5 flex-wrap pt-1 border-t border-slate-200/70">
+            <span className="inline-flex items-center gap-1 text-[11px] font-bold uppercase tracking-wider text-slate-400 mr-1">
+              <Filter className="w-3 h-3" />
+              Lọc nhanh (chọn nhiều):
+            </span>
+            <button
+              type="button"
+              onClick={() => setSelectedFilters([])}
+              className={`px-2.5 py-1 rounded-full text-xs font-bold border transition-all cursor-pointer ${
+                selectedFilters.length === 0
+                  ? "bg-slate-800 text-white border-slate-800 shadow-xs scale-[1.02]"
+                  : "bg-white text-slate-600 border-slate-200 hover:border-sky-400 hover:text-sky-700"
+              }`}
+            >
+              Tất cả
+            </button>
+            {(
+              [
+                { id: "unpaid_any", label: "Chưa thanh toán", activeCls: "bg-orange-600 text-white border-orange-600" },
+                { id: "unpaid_hinh", label: "Chưa đóng Hình", activeCls: "bg-blue-600 text-white border-blue-600" },
+                { id: "unpaid_duong", label: "Chưa đóng Đường", activeCls: "bg-violet-600 text-white border-violet-600" },
+                { id: "unpaid_gplx", label: "Chưa đóng GPLX", activeCls: "bg-sky-700 text-white border-sky-700" },
+                { id: "passed", label: "Đã thi đạt", activeCls: "bg-green-600 text-white border-green-600" },
+                { id: "failed", label: "Thi trượt", activeCls: "bg-red-600 text-white border-red-600" },
+                { id: "absent", label: "Vắng thi", activeCls: "bg-amber-600 text-white border-amber-600" },
+                { id: "pending", label: "Đang thi", activeCls: "bg-sky-600 text-white border-sky-600" },
+              ] as const
+            ).map((chip) => {
+              const active = selectedFilters.includes(chip.id);
+              return (
+                <button
+                  key={chip.id}
+                  type="button"
+                  onClick={() => toggleFilterChip(chip.id)}
+                  className={`px-2.5 py-1 rounded-full text-xs font-bold border transition-all cursor-pointer ${
+                    active
+                      ? `${chip.activeCls} shadow-xs scale-[1.02]`
+                      : "bg-white text-slate-600 border-slate-200 hover:border-sky-400 hover:text-sky-700"
+                  }`}
+                >
+                  {active ? "✓ " : ""}
+                  {chip.label}
+                </button>
+              );
+            })}
           </div>
         </div>
 
@@ -337,7 +442,7 @@ export default function DanhSachPage() {
                       if (m === 3 && isMotoClass(c.hang)) return null;
                       const ts = p[`m${m}`];
                       const hasQr = qrData[m].has(c.cccd);
-                      if (!ts && !hasQr && !isAdmin) return null;
+                      if (!ts && !hasQr) return null;
                       const label = m === 2 ? "Hình" : m === 3 ? "Đường" : "GPLX";
                       if (isAdmin && !p.absent) {
                         return (
@@ -440,7 +545,7 @@ export default function DanhSachPage() {
                         const hasQr = qrData[m].has(c.cccd);
                         return (
                           <td key={m} className="py-2 px-2 text-center whitespace-nowrap">
-                            {isAdmin && !p.absent ? (
+                            {isAdmin && !p.absent && (ts || hasQr) ? (
                               <button
                                 type="button"
                                 onClick={(e) => handleAdminTogglePayment(e, c.cccd, m, Boolean(ts))}
@@ -452,12 +557,10 @@ export default function DanhSachPage() {
                                 className={`px-2 py-0.5 rounded-full text-xs font-bold border transition cursor-pointer ${
                                   ts
                                     ? "bg-green-100 border-green-300 text-green-800 hover:bg-green-200"
-                                    : hasQr
-                                    ? "bg-slate-100 border-slate-200 text-slate-700 hover:bg-sky-50 hover:border-sky-400 hover:text-sky-700"
-                                    : "bg-white border-dashed border-slate-300 text-slate-400 hover:border-sky-400 hover:text-sky-700"
+                                    : "bg-slate-100 border-slate-200 text-slate-700 hover:bg-sky-50 hover:border-sky-400 hover:text-sky-700"
                                 }`}
                               >
-                                {ts ? `✓ ${formatTime(ts)}` : hasQr ? "Chờ quét" : "Cập nhật"}
+                                {ts ? `✓ ${formatTime(ts)}` : "Chờ quét"}
                               </button>
                             ) : ts ? (
                               <span className="px-2 py-0.5 rounded-full text-xs font-bold bg-green-100 text-green-800">

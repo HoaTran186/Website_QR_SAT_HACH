@@ -47,8 +47,10 @@ import {
   cloudResetExamProgress,
   cloudSaveCandidates,
   cloudSaveQrCodes,
+  cloudSetActiveExam,
   cloudUpdateProgress,
 } from "@/lib/cloudStorage";
+import { useAuth } from "@/context/AuthContext";
 
 export type ProgressMap = Record<string, CandidateProgress>;
 
@@ -99,6 +101,7 @@ interface ExamContextValue {
 const ExamContext = createContext<ExamContextValue | null>(null);
 
 export function ExamProvider({ children }: { children: React.ReactNode }) {
+  const { isAdmin } = useAuth();
   const [examId, setExamId] = useState<string>("default");
   const [examDate, setExamDate] = useState<string>("");
   const [savedExams, setSavedExams] = useState<ExamSummary[]>([]);
@@ -383,14 +386,16 @@ export function ExamProvider({ children }: { children: React.ReactNode }) {
       }
 
       const lastId = getLastExamId();
-      const targetSummary =
-        (lastId && summaries.find((s) => s.examId === lastId)) || summaries[0];
+      // Normal users ALWAYS follow the latest exam activated by Admin on Cloud (summaries[0])
+      const targetSummary = isAdmin
+        ? (lastId && summaries.find((s) => s.examId === lastId)) || summaries[0]
+        : summaries[0];
       await loadExamFromCloudOrLocal(targetSummary.examId, targetSummary.updatedAt);
     })();
     return () => {
       active = false;
     };
-  }, [applySavedSession, loadExamFromCloudOrLocal]);
+  }, [applySavedSession, loadExamFromCloudOrLocal, isAdmin]);
 
   // Continuous live progress sync (Supabase Realtime + 8s lightweight polling fallback)
   // Keeps Dashboard percentages & Candidate list updated automatically across all devices
@@ -470,10 +475,14 @@ export function ExamProvider({ children }: { children: React.ReactNode }) {
       const target = savedExams.find((s) => s.examId === targetExamId);
       const ok = await loadExamFromCloudOrLocal(targetExamId, target?.updatedAt);
       if (ok) {
-        showToast(`Đã chuyển sang kỳ sát hạch: ${targetExamId}`, "success");
+        if (isAdmin) {
+          // Mark this exam as the active exam on Cloud so all User devices display it
+          await cloudSetActiveExam(targetExamId);
+        }
+        showToast(`Đã chọn kỳ sát hạch hiển thị: ${targetExamId}`, "success");
       }
     },
-    [loadExamFromCloudOrLocal, savedExams, showToast]
+    [loadExamFromCloudOrLocal, savedExams, isAdmin, showToast]
   );
 
   const handleCreateNewExam = useCallback(() => {
