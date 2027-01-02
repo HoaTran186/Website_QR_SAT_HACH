@@ -24,6 +24,8 @@ import { useExam } from "@/context/ExamContext";
 import { useAuth } from "@/context/AuthContext";
 import { animateEntrance } from "@/lib/animations";
 import { isSoundEnabled, setSoundEnabled } from "@/lib/sound";
+import { DayNightToggle } from "@/components/lucian/DayNightToggle";
+import { LucianNavTabs } from "@/components/lucian/LucianNavTabs";
 
 const NAV_ITEMS = [
   { href: "/", label: "Tra cứu & Quét QR", icon: QrCode },
@@ -216,14 +218,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 {soundOn ? <Volume2 className="w-4 h-4" /> : <VolumeX className="w-4 h-4 text-slate-300" />}
               </button>
 
-              <button
-                type="button"
-                onClick={toggleDarkMode}
-                title={darkMode ? "Chuyển sang chế độ Sáng" : "Chuyển sang chế độ Tối"}
-                className="btn-60fps p-1.5 rounded-lg bg-white/15 hover:bg-white/25 border border-white/25 text-white cursor-pointer"
-              >
-                {darkMode ? <Sun className="w-4 h-4 text-amber-300" /> : <Moon className="w-4 h-4" />}
-              </button>
+              <DayNightToggle darkMode={darkMode} onToggle={toggleDarkMode} />
 
               <button
                 onClick={() => {
@@ -243,37 +238,24 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             </div>
           </div>
 
-          {/* Desktop Pill Navigation Tabs (>= md) */}
-          <nav className="hidden md:flex gap-2 mt-2.5 pt-2.5 border-t border-white/15 overflow-x-auto pb-0.5">
-            {(isAdmin
-              ? [
-                  { href: "/", label: "Dashboard", icon: BarChart3 },
-                  { href: "/danh-sach", label: "Danh sách & Thống kê", icon: Users },
-                  { href: "/admin", label: "Nạp dữ liệu & User", icon: FolderUp },
-                ]
-              : [
-                  { href: "/", label: "Tra cứu & Quét QR", icon: QrCode },
-                  { href: "/danh-sach", label: "Danh sách & Thống kê", icon: Users },
-                ]
-            ).map(({ href, label, icon: Icon }) => {
-                const active = pathname === href;
-                return (
-                  <Link
-                    key={href}
-                    href={href}
-                    className={`px-3.5 sm:px-4 py-1.5 rounded-full text-xs sm:text-sm font-bold inline-flex items-center gap-1.5 transition-all duration-200 whitespace-nowrap shrink-0 ${
-                      active
-                        ? "bg-white text-sky-950 shadow-[0_4px_18px_rgba(255,255,255,0.28)] scale-[1.02]"
-                        : "text-sky-100/90 hover:bg-white/15 hover:text-white"
-                    }`}
-                  >
-                    <Icon className="w-4 h-4" />
-                    {label}
-                  </Link>
-                );
+          {/* Desktop Jelly-Sliding Navigation Tabs (#416) (>= md) */}
+          <div className="hidden md:flex mt-2.5 pt-2.5 border-t border-white/15 overflow-x-auto pb-0.5">
+            <LucianNavTabs
+              activeHref={pathname}
+              items={
+                isAdmin
+                  ? [
+                      { href: "/", label: "Dashboard", icon: BarChart3 },
+                      { href: "/danh-sach", label: "Danh sách & Thống kê", icon: Users },
+                      { href: "/admin", label: "Nạp dữ liệu & User", icon: FolderUp },
+                    ]
+                  : [
+                      { href: "/", label: "Tra cứu & Quét QR", icon: QrCode },
+                      { href: "/danh-sach", label: "Danh sách & Thống kê", icon: Users },
+                    ]
               }
-            )}
-          </nav>
+            />
+          </div>
 
           {/* Mobile Collapsible Menu Drawer (< md) */}
           {mobileMenuOpen && (

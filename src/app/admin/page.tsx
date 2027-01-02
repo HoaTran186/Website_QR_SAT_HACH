@@ -13,6 +13,7 @@ import {
   Trash2,
 } from "lucide-react";
 import { useExam } from "@/context/ExamContext";
+import { LucianFileDropzone } from "@/components/lucian/LucianFileDropzone";
 import { useAuth } from "@/context/AuthContext";
 import { UserManagementSection } from "@/components/UserManagementSection";
 
@@ -105,68 +106,43 @@ export default function NhapDuLieuPage() {
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          {/* Candidate List Excel Upload */}
-          <div
-            className={`rounded-2xl border-2 p-4 backdrop-blur-md transition ${
-              candidates.length > 0
-                ? "border-emerald-400/80 bg-emerald-50/60"
-                : "border-dashed border-sky-300/80 bg-white/50 hover:bg-white/70"
-            }`}
-          >
-            <label className="flex items-center gap-2 text-sm font-bold text-slate-800 mb-2.5">
-              <span className="w-8 h-8 rounded-xl bg-sky-100 text-sky-700 flex items-center justify-center shrink-0">
-                <FileText className="w-4 h-4" />
-              </span>
-              File Excel Danh Sách Thí Sinh (.xls / .xlsx)
-            </label>
-            <input
-              type="file"
+          {/* Candidate List Excel Upload (#432) */}
+          <div className="space-y-2">
+            <LucianFileDropzone
+              title="File Excel Danh Sách Thí Sinh"
+              subtitle="Kéo thả hoặc bấm để chọn (.xls / .xlsx / .xml)"
               accept=".xls,.xlsx,.xml"
-              onChange={(e) => {
-                const file = e.target.files?.[0];
+              loadedLabel={candidates.length > 0 ? listStatus : undefined}
+              onFilesSelected={(files) => {
+                const file = files[0];
                 if (file) handleCandidateListUpload(file);
-                e.target.value = "";
               }}
-              className="w-full text-xs text-slate-600 file:mr-2.5 file:py-2 file:px-3.5 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-sky-700 file:text-white hover:file:bg-sky-800 cursor-pointer"
             />
-            <p
-              className={`mt-2.5 text-xs font-semibold ${
-                candidates.length > 0 ? "text-emerald-700" : "text-slate-500"
-              }`}
-            >
-              {listStatus}
-            </p>
+            {candidates.length === 0 && (
+              <p className="text-xs text-slate-500 text-center">{listStatus}</p>
+            )}
           </div>
 
-          {/* Multi Excel QR Upload */}
-          <div
-            className={`rounded-2xl border-2 p-4 backdrop-blur-md transition ${
-              excelFilesLoaded.length > 0
-                ? "border-emerald-400/80 bg-emerald-50/60"
-                : "border-dashed border-emerald-300/80 bg-white/50 hover:bg-white/70"
-            }`}
-          >
-            <label className="flex items-center gap-2 text-sm font-bold text-slate-800 mb-2.5">
-              <span className="w-8 h-8 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0">
-                <FileSpreadsheet className="w-4 h-4" />
-              </span>
-              Các file Excel Mã QR (.xlsx — chọn nhiều file)
-            </label>
-            <input
-              type="file"
+          {/* Multi Excel QR Upload (#432) */}
+          <div className="space-y-2">
+            <LucianFileDropzone
+              title="Các file Excel Mã QR (nhiều file)"
+              subtitle="Kéo thả hoặc bấm để chọn các file .xlsx mã QR"
               accept=".xlsx"
               multiple
-              onChange={(e) => {
-                if (e.target.files && e.target.files.length > 0) {
-                  handleExcelFilesUpload(e.target.files);
-                }
-                e.target.value = "";
+              loading={excelLoading}
+              loadedLabel={
+                excelFilesLoaded.length > 0
+                  ? `Đã nạp ${excelFilesLoaded.length} file QR`
+                  : undefined
+              }
+              onFilesSelected={(files) => {
+                if (files.length > 0) handleExcelFilesUpload(files);
               }}
-              className="w-full text-xs text-slate-600 file:mr-2.5 file:py-2 file:px-3.5 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-emerald-600 file:text-white hover:file:bg-emerald-700 cursor-pointer"
             />
-            <div className="mt-2.5 text-xs text-slate-600 space-y-1.5">
+            <div className="text-xs text-slate-600 space-y-1.5">
               {excelLoading ? (
-                <p className="text-sky-700 font-bold">Đang giải nén và đồng bộ mã QR...</p>
+                <p className="text-sky-700 font-bold text-center">Đang giải nén và đồng bộ mã QR...</p>
               ) : excelFilesLoaded.length > 0 ? (
                 <>
                   <p className="text-emerald-700 font-semibold">

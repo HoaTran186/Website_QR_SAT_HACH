@@ -27,6 +27,7 @@ import { useAuth } from "@/context/AuthContext";
 import { AdminDashboard } from "@/components/AdminDashboard";
 import { animateEntrance, animatePop, animateShake } from "@/lib/animations";
 import { playErrorSound, playSuccessSound } from "@/lib/sound";
+import { LucianConfirmDialog } from "@/components/lucian/LucianConfirmDialog";
 
 function ScanPageContent() {
   const searchParams = useSearchParams();
@@ -709,56 +710,31 @@ function ScanPageContent() {
       {failConfirm &&
         typeof document !== "undefined" &&
         createPortal(
-          <div
-            onClick={() => setFailConfirm(null)}
-            className="fixed inset-0 z-[9999] bg-slate-900/55 backdrop-blur-[2px] flex items-center justify-center p-4"
-          >
-            <div
-              ref={failConfirmRef}
-              onClick={(e) => e.stopPropagation()}
-              className="bg-white rounded-2xl shadow-2xl w-full max-w-[380px] px-7 py-7 text-center space-y-5"
-            >
-              <div className="w-20 h-20 mx-auto rounded-full border-4 border-amber-200 bg-amber-50/50 flex items-center justify-center">
-                <span className="text-4xl font-black text-amber-500 leading-none">!</span>
-              </div>
-
-              <div className="space-y-1.5">
-                <h3 className="text-xl font-bold text-slate-800">
-                  Xác nhận {failConfirm.reason}?
-                </h3>
-                <p className="text-sm text-slate-500">
-                  Thí sinh{" "}
-                  <strong className="text-slate-900">
-                    SBD {failConfirm.sbd} — {failConfirm.name}
-                  </strong>{" "}
-                  sẽ được cập nhật trạng thái{" "}
-                  <strong className="text-red-600">{failConfirm.reason.toUpperCase()}</strong> và dừng
-                  sát hạch.
-                </p>
-              </div>
-
-              <div className="flex items-center justify-center gap-2.5 pt-1">
-                <button
-                  type="button"
-                  onClick={() => {
-                    markFailed(failConfirm.cccd, failConfirm.mon, failConfirm.reason);
-                    playErrorSound();
-                    setFailConfirm(null);
-                  }}
-                  className="btn-60fps flex-1 py-2.5 px-4 rounded-xl bg-gradient-to-b from-red-500 to-red-600 hover:from-red-500 hover:to-red-700 text-white font-bold text-sm cursor-pointer"
-                >
-                  Xác nhận trượt
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setFailConfirm(null)}
-                  className="btn-60fps flex-1 py-2.5 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-sm cursor-pointer"
-                >
-                  Hủy
-                </button>
-              </div>
-            </div>
-          </div>,
+          <LucianConfirmDialog
+            open={!!failConfirm}
+            title={`Xác nhận ${failConfirm.reason}?`}
+            description={
+              <>
+                Thí sinh{" "}
+                <strong className="text-slate-900 dark:text-white">
+                  SBD {failConfirm.sbd} — {failConfirm.name}
+                </strong>{" "}
+                sẽ được cập nhật trạng thái{" "}
+                <strong className="text-rose-600 dark:text-rose-400">
+                  {failConfirm.reason.toUpperCase()}
+                </strong>{" "}
+                và dừng sát hạch.
+              </>
+            }
+            confirmLabel="Xác nhận trượt"
+            cancelLabel="Hủy"
+            onConfirm={() => {
+              markFailed(failConfirm.cccd, failConfirm.mon, failConfirm.reason);
+              playErrorSound();
+              setFailConfirm(null);
+            }}
+            onCancel={() => setFailConfirm(null)}
+          />,
           document.body
         )}
     </section>

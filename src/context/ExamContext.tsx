@@ -16,6 +16,7 @@ import type {
   QrEntry,
   SubjectNumber,
 } from "@/types/exam";
+import { LucianToastRegion, type ToastItem } from "@/components/lucian/LucianToastRegion";
 import {
   classifySubjectByAmount,
   formatTime,
@@ -119,14 +120,32 @@ export function ExamProvider({ children }: { children: React.ReactNode }) {
   const [excelLoading, setExcelLoading] = useState<boolean>(false);
   const [cloudSyncing, setCloudSyncing] = useState<boolean>(false);
 
-  const [toast, setToast] = useState<{ msg: string; type: "info" | "success" | "error" } | null>(null);
-  const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [toasts, setToasts] = useState<ToastItem[]>([]);
+  const toastIdRef = useRef<number>(1);
+  const toastTimersRef = useRef<Map<number, ReturnType<typeof setTimeout>>>(new Map());
 
-  const showToast = useCallback((msg: string, type: "info" | "success" | "error" = "info") => {
-    setToast({ msg, type });
-    if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
-    toastTimerRef.current = setTimeout(() => setToast(null), 3000);
+  const dismissToast = useCallback((id: number) => {
+    const t = toastTimersRef.current.get(id);
+    if (t) {
+      clearTimeout(t);
+      toastTimersRef.current.delete(id);
+    }
+    setToasts((prev) => prev.filter((item) => item.id !== id));
   }, []);
+
+  const showToast = useCallback(
+    (msg: string, type: "info" | "success" | "error" = "info") => {
+      const id = toastIdRef.current++;
+      const durationMs = 3400;
+      setToasts((prev) => [...prev.slice(-2), { id, msg, type, durationMs }]);
+      const timer = setTimeout(() => {
+        toastTimersRef.current.delete(id);
+        setToasts((prev) => prev.filter((item) => item.id !== id));
+      }, durationMs);
+      toastTimersRef.current.set(id, timer);
+    },
+    []
+  );
 
   const bySbd = useMemo(() => {
     const m = new Map<string, Candidate>();
@@ -919,19 +938,7 @@ export function ExamProvider({ children }: { children: React.ReactNode }) {
       }}
     >
       {children}
-      {toast && (
-        <div
-          className={`fixed bottom-5 right-5 z-50 px-4 py-3 rounded-xl text-sm font-semibold text-white shadow-lg transition ${
-            toast.type === "success"
-              ? "bg-green-700"
-              : toast.type === "error"
-              ? "bg-red-700"
-              : "bg-slate-900"
-          }`}
-        >
-          {toast.msg}
-        </div>
-      )}
+      <LucianToastRegion toasts={toasts} onDismiss={dismissToast} />
     </ExamContext.Provider>
   );
 }
